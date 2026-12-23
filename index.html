@@ -1,0 +1,2207 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Конфигуратор комнаты — ULTRA 2.1</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#050a18; --bg2:#071127; --panel:#0a1730; --panel2:#0e2043; --panel3:#132a55;
+  --line:#1c3563; --line2:#2c5399; --hair:rgba(120,170,255,.14);
+  --ink:#e9effc; --dim:#a3b6d8; --mute:#6d84ad;
+  --blue:#2f6bff; --azure:#37c6ff; --red:#ff2d46; --crimson:#c2183a;
+  --amber:#ffab1f; --green:#25d07a; --violet:#9b6bff;
+  --fd:'Oswald',sans-serif; --fb:'IBM Plex Sans',sans-serif; --fm:'IBM Plex Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font-family:var(--fb);font-size:13px;-webkit-font-smoothing:antialiased}
+button,input,select{font-family:inherit;color:inherit}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--blue),var(--crimson));border:2px solid var(--bg2)}
+
+.app{display:grid;grid-template-columns:320px 1fr 340px;grid-template-rows:52px 1fr 28px;height:100vh}
+.top{grid-column:1/-1;display:flex;align-items:center;gap:6px;padding:0 12px;background:var(--bg2);border-bottom:1px solid var(--line);z-index:10;overflow-x:auto}
+.brand{font-family:var(--fd);font-weight:600;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);white-space:nowrap}
+.brand em{color:var(--red);font-style:normal}
+.top-tools{display:flex;gap:4px;margin-left:auto;flex-wrap:nowrap;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border:1px solid var(--line2);
+  background:color-mix(in srgb,var(--panel2) 85%,transparent);color:var(--ink);cursor:pointer;
+  font-size:11px;font-weight:600;transition:all .16s;white-space:nowrap}
+.btn:hover{border-color:var(--azure);background:color-mix(in srgb,var(--blue) 20%,transparent);transform:translateY(-1px)}
+.btn.red{background:linear-gradient(120deg,var(--red),var(--crimson));border-color:transparent;color:#fff}
+.btn.green{background:linear-gradient(120deg,var(--green),#0d8a4f);border-color:transparent;color:#04140b}
+.btn.blue{background:linear-gradient(120deg,var(--blue),#1a3f9e);border-color:transparent;color:#fff}
+.btn.sm{height:26px;padding:0 8px;font-size:10.5px}
+.btn.on{background:var(--azure);color:#fff;border-color:var(--azure)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.sep{width:1px;height:20px;background:var(--line2);margin:0 3px}
+
+.panel{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:10px}
+.panel.right{border-right:0;border-left:1px solid var(--line)}
+.sect{margin-bottom:12px;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.sect:last-child{border-bottom:0}
+.sect-t{font-family:var(--fm);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--azure);
+  margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.sect-t::before{content:"";width:10px;height:2px;background:var(--red)}
+
+.field{display:flex;flex-direction:column;gap:3px;margin-bottom:5px}
+.field label{font-size:10.5px;color:var(--dim);display:flex;justify-content:space-between;align-items:center}
+.field label b{font-family:var(--fm);color:var(--azure);font-weight:500}
+.field input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:16px;background:none;cursor:pointer}
+.field input[type=range]::-webkit-slider-runnable-track{height:4px;background:color-mix(in srgb,var(--ink) 15%,transparent)}
+.field input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-4px;
+  background:var(--ink);border:3px solid var(--azure);border-radius:0}
+.field input[type=color]{width:100%;height:22px;border:1px solid var(--line2);background:var(--panel2);cursor:pointer;padding:0}
+.field select{height:24px;border:1px solid var(--line2);background:var(--panel2);padding:0 6px;font-size:10.5px;cursor:pointer;width:100%}
+
+.wall-tog{display:flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid var(--line);background:var(--panel2);
+  cursor:pointer;font-size:10.5px;color:var(--dim);transition:all .16s;user-select:none}
+.wall-tog:hover{border-color:var(--line2)}
+.wall-tog.on{color:var(--ink);border-color:var(--green);background:color-mix(in srgb,var(--green) 12%,transparent)}
+.wall-tog i{width:7px;height:7px;background:var(--mute);border-radius:50%;flex:none}
+.wall-tog.on i{background:var(--green);box-shadow:0 0 8px var(--green)}
+
+.viewport{position:relative;background:linear-gradient(160deg,var(--panel),var(--bg));overflow:hidden}
+#canvas3d{position:absolute;inset:0;display:block;width:100%;height:100%}
+#canvas2d{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:crosshair}
+.vp-hint{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);padding:4px 10px;
+  background:color-mix(in srgb,var(--bg2) 90%,transparent);border:1px solid var(--line);
+  font-family:var(--fm);font-size:9.5px;color:var(--mute);letter-spacing:.06em;pointer-events:none;white-space:nowrap;z-index:5}
+
+.status{grid-column:1/-1;display:flex;align-items:center;padding:0 12px;background:var(--bg2);border-top:1px solid var(--line);
+  font-family:var(--fm);font-size:10px;color:var(--mute);letter-spacing:.08em;gap:14px}
+.status b{color:var(--azure)}
+
+.obj-list{display:flex;flex-direction:column;gap:4px;margin-bottom:8px;max-height:160px;overflow-y:auto}
+.obj-item{display:flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid var(--line);
+  background:var(--panel2);cursor:pointer;font-size:10.5px;transition:all .14s}
+.obj-item:hover{border-color:var(--line2)}
+.obj-item.sel{border-color:var(--red);background:color-mix(in srgb,var(--red) 12%,transparent)}
+.obj-item .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--fm)}
+.obj-item .del{width:18px;height:18px;display:grid;place-items:center;border:0;background:none;color:var(--mute);cursor:pointer;font-size:14px;line-height:1}
+.obj-item .del:hover{color:var(--red)}
+
+.furn-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:6px}
+.furn-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 3px;
+  border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:9px;text-align:center;
+  transition:all .16s;min-height:58px;user-select:none}
+.furn-card:hover{border-color:var(--azure);transform:translateY(-2px);background:color-mix(in srgb,var(--blue) 15%,transparent)}
+.furn-card .ic{font-size:16px}
+.furn-card .lb{font-family:var(--fm);color:var(--dim);line-height:1.1;font-size:8.5px}
+.furn-card .pr{font-family:var(--fm);font-size:8px;color:var(--amber);font-weight:600}
+
+.props{display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.props.on{display:block}
+.empty-msg{text-align:center;color:var(--mute);font-size:10.5px;padding:14px 8px;font-family:var(--fm);line-height:1.6}
+
+.cost-box{padding:7px 9px;border:1px solid var(--line);background:var(--panel2);font-size:10.5px}
+.cost-box .row{display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px dashed var(--line)}
+.cost-box .row:last-child{border-bottom:0;font-weight:700}
+.cost-box .row span{color:var(--dim)}
+.cost-box .row b{color:var(--azure);font-family:var(--fm)}
+.cost-total{font-family:var(--fd);font-size:17px;color:var(--green);text-align:right;margin-top:3px}
+
+.palette-row{display:flex;flex-wrap:wrap;gap:4px}
+.palette-btn{padding:4px 7px;border:1px solid var(--line2);background:var(--panel2);cursor:pointer;
+  font-size:9.5px;font-family:var(--fm);color:var(--dim);transition:all .16s}
+.palette-btn:hover{border-color:var(--azure);color:var(--ink)}
+.palette-btn.active{background:var(--azure);color:#fff;border-color:var(--azure)}
+
+.template-row{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.template-btn{padding:8px 6px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;
+  font-size:10.5px;font-family:var(--fm);color:var(--dim);transition:all .16s;display:flex;flex-direction:column;align-items:center;gap:4px}
+.template-btn:hover{border-color:var(--azure);color:var(--ink);background:color-mix(in srgb,var(--blue) 15%,transparent)}
+.template-btn svg{width:36px;height:28px}
+
+.wall-info{padding:8px 10px;border:1px solid var(--line);background:var(--panel2);font-size:10.5px;margin-bottom:8px}
+.wall-info b{color:var(--azure);font-family:var(--fm)}
+.wall-info .row{display:flex;justify-content:space-between;padding:2px 0}
+
+.app[data-view="2d"] #canvas3d{display:none}
+.app[data-view="2d"] .vp-hint.hint3d{display:none}
+.app[data-view="3d"] #canvas2d{display:none}
+.app[data-view="3d"] .vp-hint.hint2d{display:none}
+</style>
+</head>
+<body>
+<div class="app" id="app" data-view="3d">
+  <header class="top">
+    <div class="brand">3D <em>Комната</em> · ULTRA 2.1</div>
+    <div class="top-tools">
+      <button class="btn sm on" id="btnView3d">🔷 3D</button>
+      <button class="btn sm" id="btnView2d">🔲 2D план</button>
+      <button class="btn sm" id="btnDrawWall" style="display:none">✏️ Рисовать стены</button>
+      <span class="sep"></span>
+      <button class="btn sm" id="btnUndo">↶</button>
+      <button class="btn sm" id="btnRedo">↷</button>
+      <span class="sep"></span>
+      <button class="btn sm" data-cam="iso">Изо</button>
+      <button class="btn sm" data-cam="front">Спереди</button>
+      <button class="btn sm" data-cam="top">Сверху</button>
+      <button class="btn sm" data-cam="in">Внутри</button>
+      <span class="sep"></span>
+      <button class="btn sm green" id="btnWalk">🚶 Прогулка</button>
+      <button class="btn sm blue" id="btnTour">🎬 Облёт</button>
+      <button class="btn sm" id="btnRuler">📏 Рулетка</button>
+      <button class="btn sm" id="btnDims">📐 Размеры</button>
+      <span class="sep"></span>
+      <button class="btn sm" id="btnScreenshot">📷</button>
+      <button class="btn sm" id="btnSave">💾</button>
+      <button class="btn sm" id="btnExport">↧</button>
+      <button class="btn sm" id="btnClear">🗑</button>
+      <button class="btn sm" id="btnHotkeys">?</button>
+    </div>
+  </header>
+
+  <aside class="panel left">
+    <div class="sect">
+      <div class="sect-t">Форма комнаты</div>
+      <div class="template-row" id="templateRow">
+        <button class="template-btn" data-tpl="rect">
+          <svg viewBox="0 0 40 30"><rect x="4" y="6" width="32" height="18" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+          Прямоугольник
+        </button>
+        <button class="template-btn" data-tpl="L">
+          <svg viewBox="0 0 40 30"><path d="M4,6 L20,6 L20,16 L36,16 L36,24 L4,24 Z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+          Г-образная
+        </button>
+        <button class="template-btn" data-tpl="U">
+          <svg viewBox="0 0 40 30"><path d="M4,6 L14,6 L14,16 L26,16 L26,6 L36,6 L36,24 L4,24 Z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+          П-образная
+        </button>
+        <button class="template-btn" data-tpl="studio">
+          <svg viewBox="0 0 40 30"><rect x="4" y="4" width="32" height="22" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M14,4 L14,14" stroke="currentColor" stroke-width="1.5"/><path d="M14,20 L26,20" stroke="currentColor" stroke-width="1.5"/></svg>
+          Студия
+        </button>
+      </div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-t">Параметры комнаты</div>
+      <div class="field"><label>Высота <b><span id="vH">3.0</span> м</b></label><input type="range" id="inH" min="2" max="5" step="0.1" value="3"></div>
+      <div class="field"><label>Толщина стен <b><span id="vThk">15</span> см</b></label><input type="range" id="inThk" min="5" max="40" step="5" value="15"></div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-t">Готовые палитры</div>
+      <div class="palette-row" id="paletteRow">
+        <button class="palette-btn" data-pal="scandi">Сканди</button>
+        <button class="palette-btn" data-pal="loft">Лофт</button>
+        <button class="palette-btn" data-pal="classic">Классика</button>
+        <button class="palette-btn" data-pal="minimal">Минимал</button>
+        <button class="palette-btn" data-pal="provence">Прованс</button>
+      </div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-t">Стены</div>
+      <div class="field"><label>Тип покрытия</label>
+        <select id="wallType">
+          <option value="paint">Покраска</option>
+          <option value="wallpaper">Обои</option>
+          <option value="tile">Плитка</option>
+          <option value="wood">Деревянные панели</option>
+          <option value="brick">Кирпич</option>
+          <option value="concrete">Бетон</option>
+          <option value="marble">Мрамор</option>
+        </select>
+      </div>
+      <div class="field"><label>Цвет стен</label><input type="color" id="inWallColor" value="#e8e0d5"></div>
+      <div class="field" id="tilePatternField" style="display:none"><label>Узор плитки</label>
+        <select id="tilePattern">
+          <option value="grid">Прямая кладка</option>
+          <option value="brick">Кирпичная</option>
+          <option value="herringbone">Ёлочка</option>
+          <option value="diagonal">Диагональ</option>
+        </select>
+      </div>
+      <div class="field" id="tileSizeField" style="display:none"><label>Размер плитки <b><span id="vTileSize">25</span> см</b></label><input type="range" id="inTileSize" min="10" max="80" step="5" value="25"></div>
+      <div class="field" id="groutField" style="display:none"><label>Цвет швов</label><input type="color" id="inGroutColor" value="#aaaaaa"></div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-t">Заплатки на стенах</div>
+      <div id="patchList" style="display:flex;flex-direction:column;gap:4px;margin-bottom:6px"></div>
+      <div class="empty-msg" id="patchEmpty" style="padding:6px">Выберите стену в 2D и добавьте заплатку</div>
+      <button class="btn sm blue" id="addPatchBtn" style="width:100%">+ Добавить заплатку</button>
+    </div>
+
+    <div class="sect">
+      <div class="sect-t">Пол</div>
+      <div class="field"><label>Тип покрытия</label>
+        <select id="floorType">
+          <option value="laminate">Ламинат</option>
+          <option value="parquet">Паркет</option>
+          <option value="tile">Плитка</option>
+          <option value="carpet">Ковролин</option>
+          <option value="marble">Мрамор</option>
+        </select>
+      </div>
+      <div class="field"><label>Цвет пола</label><input type="color" id="inFloorColor" value="#5a4636"></div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-t">Потолок</div>
+      <div class="field"><label>Цвет</label><input type="color" id="inCeilColor" value="#f0f0f0"></div>
+      <label class="wall-tog" id="togCeil" style="display:flex;margin-bottom:4px"><i></i>Показать потолок</label>
+      <label class="wall-tog" id="togSkirt" style="display:flex"><i></i>Плинтус</label>
+    </div>
+
+    <div class="sect">
+      <div class="sect-t">Освещение</div>
+      <div class="field"><label>Время суток</label>
+        <select id="timeOfDay">
+          <option value="morning">Утро</option>
+          <option value="day" selected>День</option>
+          <option value="evening">Вечер</option>
+          <option value="night">Ночь</option>
+        </select>
+      </div>
+      <div class="field"><label>Яркость <b><span id="vLightInt">100</span>%</b></label><input type="range" id="inLightInt" min="30" max="180" value="100"></div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-t">Смета</div>
+      <div class="cost-box" id="costBox"></div>
+    </div>
+  </aside>
+
+  <main class="viewport">
+    <canvas id="canvas3d"></canvas>
+    <canvas id="canvas2d"></canvas>
+    <div class="vp-hint hint3d">ЛКМ — вращение · Колесо — зум · ПКМ — сдвиг · Клик — выбрать</div>
+    <div class="vp-hint hint2d">Клик — точка (в режиме рисования) · Тащите вершины · Колесо — зум · ПКМ — панорама</div>
+  </main>
+
+  <aside class="panel right">
+    <div class="sect">
+      <div class="sect-t">Каталог мебели</div>
+      <div class="furn-grid" id="furnGrid">
+        <div class="empty-msg">Загрузка каталога...</div>
+      </div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-t">Окна и двери</div>
+      <div class="wall-info" id="wallInfo">
+        <div class="row"><span>Стена:</span><b id="wSel">не выбрана</b></div>
+        <div class="row"><span>Кликните стену в 2D</span></div>
+      </div>
+      <div style="display:flex;gap:5px">
+        <button class="btn sm blue" id="addWindow" style="flex:1">+ Окно</button>
+        <button class="btn sm blue" id="addDoor" style="flex:1">+ Дверь</button>
+      </div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-t">Объекты <span style="margin-left:auto;font-family:var(--fm);font-size:10px;color:var(--mute)" id="objCount">0</span></div>
+      <div class="obj-list" id="objList"></div>
+      <div class="empty-msg" id="emptyMsg">Пока пусто.</div>
+    </div>
+
+    <div class="props" id="propsPanel">
+      <div class="sect-t">Свойства</div>
+      <div id="propsContent"></div>
+    </div>
+  </aside>
+
+  <footer class="status">
+    <span id="statusText">Готово</span>
+    <span id="statusMode">вид: <b>3D</b></span>
+    <span id="statusSel">выбрано: <b>—</b></span>
+    <span id="statusWalls">стен: <b>4</b></span>
+  </footer>
+</div>
+
+<div class="modal" id="hotkeysModal" style="position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:100">
+  <div style="background:var(--panel);border:1px solid var(--line2);padding:18px;min-width:340px;max-width:520px;position:relative">
+    <button style="position:absolute;top:8px;right:8px;width:24px;height:24px;border:0;background:none;color:var(--mute);cursor:pointer;font-size:18px" onclick="document.getElementById('hotkeysModal').style.display='none'">×</button>
+    <div style="font-family:var(--fd);font-size:17px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px;color:var(--azure)">Горячие клавиши</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:11px;color:var(--dim)">
+      <div style="display:flex;justify-content:space-between"><span>2D/3D</span><kbd style="font-family:var(--fm);padding:1px 5px;border:1px solid var(--line2);background:var(--panel2)">Tab</kbd></div>
+      <div style="display:flex;justify-content:space-between"><span>Рисовать стены</span><kbd style="font-family:var(--fm);padding:1px 5px;border:1px solid var(--line2);background:var(--panel2)">B</kbd></div>
+      <div style="display:flex;justify-content:space-between"><span>Отменить</span><kbd style="font-family:var(--fm);padding:1px 5px;border:1px solid var(--line2);background:var(--panel2)">Ctrl+Z</kbd></div>
+      <div style="display:flex;justify-content:space-between"><span>Повторить</span><kbd style="font-family:var(--fm);padding:1px 5px;border:1px solid var(--line2);background:var(--panel2)">Ctrl+Y</kbd></div>
+      <div style="display:flex;justify-content:space-between"><span>Дублировать</span><kbd style="font-family:var(--fm);padding:1px 5px;border:1px solid var(--line2);background:var(--panel2)">Ctrl+D</kbd></div>
+      <div style="display:flex;justify-content:space-between"><span>Удалить</span><kbd style="font-family:var(--fm);padding:1px 5px;border:1px solid var(--line2);background:var(--panel2)">Del</kbd></div>
+      <div style="display:flex;justify-content:space-between"><span>Двигать</span><kbd style="font-family:var(--fm);padding:1px 5px;border:1px solid var(--line2);background:var(--panel2)">← → ↑ ↓</kbd></div>
+      <div style="display:flex;justify-content:space-between"><span>Поворот 90°</span><kbd style="font-family:var(--fm);padding:1px 5px;border:1px solid var(--line2);background:var(--panel2)">Shift+← →</kbd></div>
+      <div style="display:flex;justify-content:space-between"><span>Прогулка</span><kbd style="font-family:var(--fm);padding:1px 5px;border:1px solid var(--line2);background:var(--panel2)">W</kbd></div>
+      <div style="display:flex;justify-content:space-between"><span>Рулетка</span><kbd style="font-family:var(--fm);padding:1px 5px;border:1px solid var(--line2);background:var(--panel2)">M</kbd></div>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+} }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+
+/* ============== КОНСТАНТЫ ============== */
+const FURNITURE = {
+  sofa:      { w:2.0, h:0.85, d:0.9,  color:'#6b4c3b', label:'Диван',     price:45000, icon:'🛋️' },
+  armchair:  { w:0.9, h:0.85, d:0.85, color:'#7a5a4a', label:'Кресло',    price:18000, icon:'🪑' },
+  bed:       { w:1.6, h:0.6,  d:2.0,  color:'#c9b8a0', label:'Кровать',   price:35000, icon:'🛏️' },
+  table:     { w:1.2, h:0.75, d:0.7,  color:'#8b5a2b', label:'Стол',      price:12000, icon:'🪑' },
+  chair:     { w:0.45,h:0.9,  d:0.45, color:'#4a3520', label:'Стул',      price:3500,  icon:'🪑' },
+  wardrobe:  { w:1.2, h:2.0,  d:0.6,  color:'#5a4a3a', label:'Шкаф',      price:28000, icon:'🗄️' },
+  nightstand:{ w:0.5, h:0.55, d:0.4,  color:'#6b4c3b', label:'Тумба',     price:6500,  icon:'🪵' },
+  shelf:     { w:1.0, h:1.8,  d:0.35, color:'#4a3a2a', label:'Стеллаж',   price:14000, icon:'📚' },
+  fridge:    { w:0.7, h:1.9,  d:0.65, color:'#e0e0e0', label:'Холодильник',price:55000,icon:'🧊' },
+  stove:     { w:0.6, h:0.9,  d:0.6,  color:'#d8d8d8', label:'Плита',     price:35000, icon:'🔥' },
+  sink:      { w:0.6, h:0.85, d:0.5,  color:'#e8e8e8', label:'Раковина',  price:12000, icon:'🚰' },
+  toilet:    { w:0.4, h:0.8,  d:0.65, color:'#f0f0f0', label:'Унитаз',    price:15000, icon:'🚽' },
+  bath:      { w:1.7, h:0.55, d:0.75, color:'#f5f5f5', label:'Ванна',     price:45000, icon:'🛁' },
+  lamp:      { w:0.3, h:1.6,  d:0.3,  color:'#d4af37', label:'Торшер',    price:8000,  icon:'💡' },
+  chandelier:{ w:0.6, h:0.5,  d:0.6,  color:'#d4af37', label:'Люстра',    price:25000, icon:'💡', ceilingMounted:true },
+  rug:       { w:2.0, h:0.02, d:1.5,  color:'#8b1a1a', label:'Ковёр',     price:9000,  icon:'🟥' },
+  plant:     { w:0.4, h:1.0,  d:0.4,  color:'#2d5016', label:'Растение',  price:2500,  icon:'🪴' },
+  tv:        { w:1.2, h:0.7,  d:0.08, color:'#1a1a1a', label:'ТВ',        price:40000, icon:'📺', wallMounted:true },
+  picture:   { w:0.6, h:0.8,  d:0.03, color:'#8b7355', label:'Картина',   price:5000,  icon:'🖼️', wallMounted:true },
+  mirror:    { w:0.6, h:1.2,  d:0.04, color:'#c0c0c0', label:'Зеркало',   price:7500,  icon:'🪞', wallMounted:true }
+};
+
+const PRICES = {
+  wall: { paint:350, wallpaper:700, tile:1200, wood:900, brick:1100, concrete:800, marble:2500 },
+  floor: { laminate:600, parquet:1500, tile:1100, carpet:500, marble:2200 }
+};
+const PALETTES = {
+  scandi:   { wall:'#f5f0e8', floor:'#c9b8a0', ceil:'#ffffff' },
+  loft:     { wall:'#3a3a3a', floor:'#6b5a4a', ceil:'#2a2a2a' },
+  classic:  { wall:'#e8dcc4', floor:'#5a4636', ceil:'#f0e8d8' },
+  minimal:  { wall:'#e8e8e8', floor:'#d0d0d0', ceil:'#f8f8f8' },
+  provence: { wall:'#f0e8e0', floor:'#c4b0a0', ceil:'#faf5f0' }
+};
+const TIMES = {
+  morning: { sunPos:[8,7,8], sunColor:0xffddaa, sunInt:0.9, ambInt:0.55, sky:0x8899cc },
+  day:     { sunPos:[6,14,8], sunColor:0xffffff, sunInt:1.2, ambInt:0.6, sky:0x88ccff },
+  evening: { sunPos:[-10,5,4], sunColor:0xff7744, sunInt:0.85, ambInt:0.45, sky:0xff9966 },
+  night:   { sunPos:[2,-5,5], sunColor:0x4466aa, sunInt:0.2, ambInt:0.3, sky:0x0a1428 }
+};
+const MAT_LABELS = {
+  paint:'Покраска', wallpaper:'Обои', tile:'Плитка',
+  wood:'Дерево', brick:'Кирпич', concrete:'Бетон', marble:'Мрамор'
+};
+
+/* ============== СОСТОЯНИЕ ============== */
+const state = {
+  viewMode: '3d',
+  drawMode: false,
+  drawPoints: [],
+  selectedId: null,
+  selectedPatchId: null,
+  selectedWallIndex: null,
+  nextId: 1,
+  room: {
+    vertices: [
+      { x:-2.5, z:-2 }, { x:2.5, z:-2 }, { x:2.5, z:2 }, { x:-2.5, z:2 }
+    ],
+    height: 3, thickness: 0.15,
+    wallType:'paint', wallColor:'#e8e0d5',
+    tileSize:0.25, tilePattern:'grid', groutColor:'#aaaaaa',
+    floorType:'laminate', floorColor:'#5a4636',
+    ceilingColor:'#f0f0f0',
+    showCeiling:false, showSkirt:false,
+    timeOfDay:'day', lightInt:1.0
+  },
+  objects: [],
+  patches: [],
+  walkMode: false,
+  tourMode: false,
+  rulerMode: false,
+  showDims: false,
+  view2d: { panX: 0, panY: 0, zoom: 60 }
+};
+
+const history = { stack: [], index: -1, maxSize: 30 };
+
+/* ============== 3D SETUP ============== */
+const canvas3d = document.getElementById('canvas3d');
+const canvas2d = document.getElementById('canvas2d');
+const container = canvas3d.parentElement;
+const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias:true, preserveDrawingBuffer:true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x050a18);
+
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 300);
+camera.position.set(8, 7, 9);
+
+const orbit = new OrbitControls(camera, renderer.domElement);
+orbit.target.set(0, 1.5, 0);
+orbit.enableDamping = true; orbit.dampingFactor = 0.08;
+orbit.minDistance = 1.5; orbit.maxDistance = 50;
+orbit.maxPolarAngle = Math.PI / 2 + 0.3;
+
+const walkControls = new PointerLockControls(camera, renderer.domElement);
+
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+scene.add(ambientLight);
+const sunLight = new THREE.DirectionalLight(0xffffff, 1.2);
+sunLight.position.set(6, 14, 8);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.camera.left = -20; sunLight.shadow.camera.right = 20;
+sunLight.shadow.camera.top = 20; sunLight.shadow.camera.bottom = -20;
+sunLight.shadow.camera.near = 0.5; sunLight.shadow.camera.far = 60;
+sunLight.shadow.bias = -0.0005;
+scene.add(sunLight);
+
+let roomGroup = new THREE.Group();
+let objectsGroup = new THREE.Group();
+let selectionHelper = null;
+scene.add(roomGroup, objectsGroup);
+
+/* ============== УТИЛИТЫ ============== */
+function disposeGroup(g) {
+  g.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) {
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach(m => { Object.values(m).forEach(v => { if (v && v.isTexture) v.dispose(); }); m.dispose(); });
+    }
+  });
+  g.clear();
+}
+
+function shiftColor(hex, delta) {
+  const col = new THREE.Color(hex); const hsl = {}; col.getHSL(hsl);
+  hsl.l = Math.max(0, Math.min(1, hsl.l + delta)); col.setHSL(hsl.h, hsl.s, hsl.l);
+  return '#' + col.getHexString();
+}
+
+function makeProceduralTexture(type, color, size, grout) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  const rand = (a, b) => a + Math.random() * (b - a);
+  if (type === 'wallpaper') {
+    ctx.fillStyle = color; ctx.fillRect(0, 0, 512, 512);
+    for (let x = 0; x < 512; x += 36) {
+      ctx.strokeStyle = shiftColor(color, -0.15); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 14, 512); ctx.stroke();
+    }
+  } else if (type === 'wood') {
+    ctx.fillStyle = color; ctx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 200; i++) {
+      ctx.strokeStyle = shiftColor(color, rand(-0.15, 0.15));
+      ctx.lineWidth = rand(0.5, 2.5);
+      ctx.beginPath(); ctx.moveTo(0, rand(0, 512));
+      ctx.bezierCurveTo(170, rand(0, 512), 340, rand(0, 512), 512, rand(0, 512));
+      ctx.stroke();
+    }
+  } else if (type === 'brick') {
+    ctx.fillStyle = '#d0c8b8'; ctx.fillRect(0, 0, 512, 512);
+    const bw = 64, bh = 32, gap = 3;
+    for (let r = 0; r < 17; r++) {
+      const off = (r % 2) * (bw / 2);
+      for (let c2 = -1; c2 < 9; c2++) {
+        const x = c2 * bw + off, y = r * bh;
+        ctx.fillStyle = shiftColor(color, rand(-0.08, 0.08));
+        ctx.fillRect(x + gap/2, y + gap/2, bw - gap, bh - gap);
+      }
+    }
+  } else if (type === 'concrete') {
+    ctx.fillStyle = color; ctx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 6000; i++) {
+      ctx.fillStyle = shiftColor(color, rand(-0.2, 0.15));
+      ctx.globalAlpha = 0.15;
+      ctx.fillRect(rand(0, 512), rand(0, 512), rand(0.5, 3), rand(0.5, 3));
+    }
+    ctx.globalAlpha = 1;
+  } else if (type === 'marble') {
+    ctx.fillStyle = color; ctx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 25; i++) {
+      ctx.strokeStyle = shiftColor(color, rand(-0.25, 0.15)); ctx.lineWidth = rand(0.5, 3);
+      ctx.beginPath(); let x = rand(0, 512), y = rand(0, 512); ctx.moveTo(x, y);
+      for (let j = 0; j < 8; j++) { x += rand(-70, 70); y += rand(-70, 70); ctx.lineTo(x, y); }
+      ctx.stroke();
+    }
+  } else if (type === 'parquet') {
+    ctx.fillStyle = color; ctx.fillRect(0, 0, 512, 512);
+    for (let y = 0; y < 512; y += 64) for (let x = 0; x < 512; x += 64) {
+      const isV = ((x/64) + (y/64)) % 2 === 0;
+      ctx.fillStyle = shiftColor(color, rand(-0.06, 0.06));
+      if (isV) ctx.fillRect(x+1, y+1, 62, 30); else ctx.fillRect(x+1, y+1, 30, 62);
+    }
+  } else if (type === 'laminate') {
+    ctx.fillStyle = color; ctx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 80; i++) {
+      ctx.strokeStyle = shiftColor(color, rand(-0.15, 0.15)); ctx.lineWidth = rand(0.5, 1.5);
+      ctx.beginPath(); ctx.moveTo(0, rand(0, 512)); ctx.lineTo(512, rand(0, 512)); ctx.stroke();
+    }
+    for (let y = 0; y < 512; y += 128) {
+      ctx.strokeStyle = 'rgba(0,0,0,0.2)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+    }
+  } else if (type === 'carpet') {
+    ctx.fillStyle = color; ctx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 15000; i++) {
+      ctx.fillStyle = shiftColor(color, rand(-0.2, 0.2));
+      ctx.fillRect(rand(0, 512), rand(0, 512), 2, 2);
+    }
+  } else if (type === 'tile') {
+    ctx.fillStyle = grout || '#888'; ctx.fillRect(0, 0, 512, 512);
+    const tilePx = 512 / 4, gap = 4;
+    for (let r = 0; r < 4; r++) for (let c2 = 0; c2 < 4; c2++) {
+      ctx.fillStyle = shiftColor(color, rand(-0.04, 0.04));
+      ctx.fillRect(c2*tilePx + gap/2, r*tilePx + gap/2, tilePx - gap, tilePx - gap);
+    }
+  } else {
+    ctx.fillStyle = color; ctx.fillRect(0, 0, 512, 512);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return tex;
+}
+
+/* ============== ЗАПЛАТКИ НА СТЕНАХ ============== */
+function buildPatch(patch) {
+  const verts = state.room.vertices;
+  const start = verts[patch.wallIndex];
+  const end = verts[(patch.wallIndex + 1) % verts.length];
+  if (!start || !end) return new THREE.Group();
+  const dx = end.x - start.x, dz = end.z - start.z;
+  const len = Math.hypot(dx, dz);
+  if (len < 0.01) return new THREE.Group();
+  const dirX = dx / len, dirZ = dz / len;
+
+  const center = polygonCenter(verts);
+  const mx = (start.x + end.x) / 2, mz = (start.z + end.z) / 2;
+  const toCX = center.x - mx, toCZ = center.z - mz;
+  const perpA = { x: -dirZ, z: dirX };
+  const perpB = { x: dirZ, z: -dirX };
+  const dotA = perpA.x * toCX + perpA.z * toCZ;
+  const dotB = perpB.x * toCX + perpB.z * toCZ;
+  const nx = dotA > dotB ? perpA.x : perpB.x;
+  const nz = dotA > dotB ? perpA.z : perpB.z;
+
+  const off = state.room.thickness / 2 + 0.003;
+  const cx = start.x + dirX * (patch.u + patch.w / 2) + nx * off;
+  const cz = start.z + dirZ * (patch.u + patch.w / 2) + nz * off;
+  const cy = patch.v + patch.h / 2;
+
+  const geo = new THREE.PlaneGeometry(patch.w, patch.h);
+  const tex = makeProceduralTexture(patch.materialType, patch.color, 0.25, '#888888');
+  const repeatSize = { tile:1.0, wallpaper:0.5, wood:0.5, brick:0.8 }[patch.materialType] || 1.0;
+  tex.repeat.set(patch.w / repeatSize, patch.h / repeatSize);
+
+  const mat = new THREE.MeshStandardMaterial({
+    map: tex, roughness: 0.7, side: THREE.DoubleSide
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(cx, cy, cz);
+  mesh.rotation.y = Math.atan2(nx, nz);
+  mesh.userData.patchId = patch.id;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+function addPatch() {
+  if (state.selectedWallIndex === null) {
+    document.getElementById('statusText').textContent = 'Сначала кликните стену в 2D-плане';
+    return;
+  }
+  const verts = state.room.vertices;
+  const start = verts[state.selectedWallIndex];
+  const end = verts[(state.selectedWallIndex + 1) % verts.length];
+  const wallLen = Math.hypot(end.x - start.x, end.z - start.z);
+  if (wallLen < 1) {
+    document.getElementById('statusText').textContent = 'Стена слишком короткая';
+    return;
+  }
+  const id = state.nextId++;
+  const w = Math.min(1.5, wallLen - 0.4);
+  const patch = {
+    id, wallIndex: state.selectedWallIndex,
+    u: Math.max(0.2, (wallLen - w) / 2),
+    v: 0.8,
+    w, h: 1.2,
+    materialType: 'wallpaper',
+    color: '#f5e8c8'
+  };
+  state.patches.push(patch);
+  state.selectedPatchId = id;
+  state.selectedId = null;
+  state.selectedWallIndex = null;
+  rebuildAll();
+  renderPatchList();
+  renderPatchProps();
+  updateWallInfo();
+  draw2d();
+  document.getElementById('statusText').textContent = 'Заплатка добавлена';
+}
+
+function deletePatch(id) {
+  state.patches = state.patches.filter(p => p.id !== id);
+  if (state.selectedPatchId === id) state.selectedPatchId = null;
+  rebuildAll();
+  renderPatchList();
+  if (!state.selectedId) document.getElementById('propsPanel').classList.remove('on');
+}
+
+function renderPatchList() {
+  const list = document.getElementById('patchList');
+  const empty = document.getElementById('patchEmpty');
+  if (!list) return;
+  list.innerHTML = '';
+  empty.style.display = state.patches.length === 0 ? 'block' : 'none';
+  state.patches.forEach(p => {
+    const el = document.createElement('div');
+    el.className = 'obj-item' + (p.id === state.selectedPatchId ? ' sel' : '');
+    el.innerHTML = `
+      <span style="width:14px;height:14px;background:${p.color};border:1px solid var(--line2);flex:none"></span>
+      <span class="nm">${MAT_LABELS[p.materialType] || p.materialType} · ${p.w.toFixed(1)}×${p.h.toFixed(1)}м</span>
+      <button class="del">×</button>
+    `;
+    el.addEventListener('click', e => {
+      if (e.target.classList.contains('del')) { deletePatch(p.id); return; }
+      state.selectedPatchId = p.id;
+      state.selectedId = null;
+      state.selectedWallIndex = null;
+      updateSelection();
+      renderPatchList();
+      renderObjectList();
+      renderPatchProps();
+      updateWallInfo();
+      draw2d();
+    });
+    list.appendChild(el);
+  });
+}
+
+function renderPatchProps() {
+  const panel = document.getElementById('propsPanel');
+  const content = document.getElementById('propsContent');
+  if (!state.selectedPatchId) return;
+  const p = state.patches.find(x => x.id === state.selectedPatchId);
+  if (!p) { panel.classList.remove('on'); return; }
+  panel.classList.add('on');
+
+  const verts = state.room.vertices;
+  const start = verts[p.wallIndex];
+  const end = verts[(p.wallIndex + 1) % verts.length];
+  const wallLen = Math.hypot(end.x - start.x, end.z - start.z);
+
+  const matOpts = Object.entries(MAT_LABELS)
+    .map(([k, v]) => `<option value="${k}"${k === p.materialType ? ' selected' : ''}>${v}</option>`)
+    .join('');
+
+  content.innerHTML = `
+    <div class="field"><label>Материал</label>
+      <select data-key="materialType">${matOpts}</select></div>
+    <div class="field"><label>Цвет (оттенок)</label>
+      <input type="color" data-key="color" value="${p.color}"></div>
+    <div class="field"><label>Позиция по стене <b><span>${p.u.toFixed(2)} м</span></b></label>
+      <input type="range" data-key="u" min="0" max="${Math.max(0, wallLen - p.w).toFixed(2)}" step="0.05" value="${p.u}"></div>
+    <div class="field"><label>Высота <b><span>${p.v.toFixed(2)} м</span></b></label>
+      <input type="range" data-key="v" min="0" max="${Math.max(0.1, state.room.height - p.h).toFixed(2)}" step="0.05" value="${p.v}"></div>
+    <div class="field"><label>Ширина <b><span>${p.w.toFixed(2)} м</span></b></label>
+      <input type="range" data-key="w" min="0.2" max="${Math.max(0.3, wallLen - p.u).toFixed(2)}" step="0.05" value="${p.w}"></div>
+    <div class="field"><label>Высота заплатки <b><span>${p.h.toFixed(2)} м</span></b></label>
+      <input type="range" data-key="h" min="0.2" max="${Math.max(0.3, state.room.height - p.v).toFixed(2)}" step="0.05" value="${p.h}"></div>
+  `;
+
+  content.querySelectorAll('input, select').forEach(input => {
+    input.addEventListener('input', e => {
+      const key = e.target.dataset.key;
+      const patch = state.patches.find(x => x.id === state.selectedPatchId);
+      if (!patch) return;
+      if (e.target.type === 'color' || e.target.tagName === 'SELECT') patch[key] = e.target.value;
+      else patch[key] = parseFloat(e.target.value);
+      rebuildAll();
+      renderPatchList();
+      const lbl = e.target.parentElement.querySelector('b span');
+      if (lbl && e.target.type !== 'color' && e.target.tagName !== 'SELECT') {
+        lbl.textContent = parseFloat(e.target.value).toFixed(2) + ' м';
+      }
+    });
+  });
+}
+
+/* ============== ПОСТРОЕНИЕ КОМНАТЫ ============== */
+function buildRoom() {
+  const g = new THREE.Group();
+  const r = state.room;
+  const H = r.height, thk = r.thickness;
+  const verts = r.vertices;
+
+  const floorTex = makeProceduralTexture(r.floorType, r.floorColor, 0.5, '#888');
+  floorTex.repeat.set(2, 2);
+  const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.7, metalness: 0.05 });
+  const floorShape = new THREE.Shape();
+  verts.forEach((v, i) => i === 0 ? floorShape.moveTo(v.x, v.z) : floorShape.lineTo(v.x, v.z));
+  floorShape.closePath();
+  const floorGeo = new THREE.ShapeGeometry(floorShape);
+  const floor = new THREE.Mesh(floorGeo, floorMat);
+  floor.rotation.x = -Math.PI / 2;
+  floor.scale.z = -1;
+  floor.receiveShadow = true;
+  g.add(floor);
+
+  if (r.showCeiling) {
+    const ceilMat = new THREE.MeshStandardMaterial({ color: r.ceilingColor, roughness: 0.9, side: THREE.DoubleSide });
+    const ceil = new THREE.Mesh(floorGeo.clone(), ceilMat);
+    ceil.rotation.x = -Math.PI / 2;
+    ceil.scale.z = -1;
+    ceil.position.y = H;
+    ceil.receiveShadow = true;
+    g.add(ceil);
+  }
+
+  const wallMat = new THREE.MeshStandardMaterial({
+    map: makeProceduralTexture(r.wallType, r.wallColor, r.tileSize, r.groutColor),
+    roughness: r.wallType === 'tile' ? 0.3 : 0.85,
+    side: THREE.DoubleSide
+  });
+
+  for (let i = 0; i < verts.length; i++) {
+    const start = verts[i];
+    const end = verts[(i + 1) % verts.length];
+    const dx = end.x - start.x, dz = end.z - start.z;
+    const length = Math.hypot(dx, dz);
+    if (length < 0.05) continue;
+
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0);
+    shape.lineTo(length, 0);
+    shape.lineTo(length, H);
+    shape.lineTo(0, H);
+    shape.closePath();
+
+    const openings = state.objects.filter(o => (o.type === 'window' || o.type === 'door') && o.wallIndex === i);
+    for (const op of openings) {
+      const posAlong = op.position;
+      const w = Math.min(op.w, length - 0.2);
+      const h = Math.min(op.h, H - 0.05);
+      const y = Math.max(0, Math.min(H - h - 0.05, op.y));
+      if (posAlong - w/2 < 0.05 || posAlong + w/2 > length - 0.05) continue;
+      const hole = new THREE.Path();
+      hole.moveTo(posAlong - w/2, y);
+      hole.lineTo(posAlong + w/2, y);
+      hole.lineTo(posAlong + w/2, y + h);
+      hole.lineTo(posAlong - w/2, y + h);
+      hole.closePath();
+      shape.holes.push(hole);
+    }
+
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: thk, bevelEnabled: false });
+    const mesh = new THREE.Mesh(geo, wallMat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    const angle = Math.atan2(dz, dx);
+    mesh.position.set(start.x, 0, start.z);
+    mesh.rotation.y = -angle;
+    mesh.translateZ(-thk / 2);
+    g.add(mesh);
+
+    if (r.showSkirt) {
+      const skMat = new THREE.MeshStandardMaterial({ color: shiftColor(r.wallColor, -0.2), roughness: 0.6 });
+      const sk = new THREE.Mesh(new THREE.BoxGeometry(length, 0.08, 0.02), skMat);
+      sk.position.set(start.x + dx/2, 0.04, start.z + dz/2);
+      sk.rotation.y = -angle;
+      sk.translateZ(-thk/2 - 0.01);
+      sk.receiveShadow = true;
+      g.add(sk);
+    }
+  }
+
+  for (const patch of state.patches) {
+    g.add(buildPatch(patch));
+  }
+
+  return g;
+}
+
+/* ============== МЕШИ ОБЪЕКТОВ ============== */
+function createFurniture(type, w, h, d, color) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.65 });
+  const add = (bw, bh, bd, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), mat);
+    m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m);
+  };
+  if (type === 'sofa') {
+    add(w, h*0.45, d, 0, h*0.225, 0);
+    add(w, h*0.55, 0.15, 0, h*0.725, -d/2 + 0.075);
+    add(0.12, h*0.55, d, -w/2 + 0.06, h*0.725, 0);
+    add(0.12, h*0.55, d, w/2 - 0.06, h*0.725, 0);
+  } else if (type === 'armchair') {
+    add(w, h*0.45, d, 0, h*0.225, 0);
+    add(w, h*0.55, 0.12, 0, h*0.725, -d/2 + 0.06);
+    add(0.1, h*0.55, d, -w/2 + 0.05, h*0.725, 0);
+    add(0.1, h*0.55, d, w/2 - 0.05, h*0.725, 0);
+  } else if (type === 'bed') {
+    add(w, h, d, 0, h/2, 0);
+    add(w, 0.25, 0.1, 0, h + 0.125, -d/2 + 0.05);
+    add(w*0.7, 0.15, 0.4, 0, h + 0.075, -d/2 + 0.3);
+  } else if (type === 'table') {
+    add(w, 0.05, d, 0, h, 0);
+    const lh = h - 0.05;
+    [[-w/2+0.05,-d/2+0.05],[w/2-0.05,-d/2+0.05],[-w/2+0.05,d/2-0.05],[w/2-0.05,d/2-0.05]].forEach(([x,z]) => add(0.06, lh, 0.06, x, lh/2, z));
+  } else if (type === 'chair') {
+    add(w, 0.05, d, 0, h*0.5, 0);
+    add(w, h*0.5, 0.05, 0, h*0.75, -d/2 + 0.025);
+    [[-w/2+0.03,-d/2+0.03],[w/2-0.03,-d/2+0.03],[-w/2+0.03,d/2-0.03],[w/2-0.03,d/2-0.03]].forEach(([x,z]) => add(0.04, h*0.5, 0.04, x, h*0.25, z));
+  } else if (type === 'wardrobe' || type === 'shelf') {
+    add(w, h, d, 0, h/2, 0);
+    const dm = new THREE.MeshStandardMaterial({ color: shiftColor(color, 0.1), roughness: 0.5 });
+    [-1, 1].forEach(s => {
+      const door = new THREE.Mesh(new THREE.BoxGeometry(w/2 - 0.04, h - 0.12, 0.03), dm);
+      door.position.set(s * (w/4), h/2, d/2 + 0.02);
+      g.add(door);
+    });
+  } else if (type === 'nightstand') {
+    add(w, h, d, 0, h/2, 0);
+    const hm = new THREE.MeshStandardMaterial({ color: 0xc9a860, roughness: 0.3, metalness: 0.85 });
+    const hnd = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 8), hm);
+    hnd.position.set(0, h*0.5, d/2 + 0.01); g.add(hnd);
+  } else if (type === 'lamp' || type === 'chandelier') {
+    add(w, 0.03, d, 0, 0.015, 0);
+    const pm = new THREE.MeshStandardMaterial({ color: 0x888888, roughness: 0.3, metalness: 0.7 });
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, h - 0.2, 8), pm);
+    pole.position.y = (h - 0.2)/2; pole.castShadow = true; g.add(pole);
+    const sm = new THREE.MeshStandardMaterial({ color: 0xffe0a0, roughness: 0.8, emissive: 0x332200, emissiveIntensity: 0.4 });
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.25, 12, 1, true), sm);
+    shade.position.y = h - 0.1; shade.castShadow = true; g.add(shade);
+    const light = new THREE.PointLight(0xffddaa, 0.6, 5);
+    light.position.y = h - 0.1; g.add(light);
+  } else if (type === 'rug') {
+    add(w, 0.02, d, 0, 0.01, 0);
+  } else if (type === 'tv' || type === 'picture' || type === 'mirror') {
+    add(w, h, d, 0, 0, 0);
+    if (type === 'tv') {
+      const sm = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0x111122, roughness: 0.15 });
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.08, h - 0.08), sm);
+      scr.position.z = d/2 + 0.002; g.add(scr);
+    }
+  } else if (type === 'plant') {
+    const pm = new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.7 });
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(w/2, w/2*0.75, h*0.25, 10), pm);
+    pot.position.y = h*0.125; pot.castShadow = true; g.add(pot);
+    const lm = new THREE.MeshStandardMaterial({ color, roughness: 0.6 });
+    for (let i = 0; i < 5; i++) {
+      const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6), lm);
+      leaf.position.set(Math.cos(i * 1.3) * 0.15, h*0.55 + i*0.1, Math.sin(i * 1.3) * 0.15);
+      leaf.castShadow = true; g.add(leaf);
+    }
+  } else if (type === 'fridge') {
+    add(w, h, d, 0, h/2, 0);
+    const hm = new THREE.MeshStandardMaterial({ color: 0x888888, roughness: 0.4, metalness: 0.8 });
+    const hnd = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.3, 0.03), hm);
+    hnd.position.set(w/2 - 0.05, h*0.7, d/2 + 0.02); g.add(hnd);
+  } else if (type === 'stove') {
+    add(w, h, d, 0, h/2, 0);
+    const bm = new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 0.4 });
+    const top = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, d), bm);
+    top.position.y = h + 0.015; g.add(top);
+  } else if (type === 'sink') {
+    add(w, h, d, 0, h/2, 0);
+    const bm = new THREE.MeshStandardMaterial({ color: 0xdddddd, roughness: 0.3, metalness: 0.6 });
+    const basin = new THREE.Mesh(new THREE.BoxGeometry(w*0.8, 0.08, d*0.7), bm);
+    basin.position.y = h + 0.01; g.add(basin);
+  } else if (type === 'toilet') {
+    const pm = new THREE.MeshStandardMaterial({ color, roughness: 0.4 });
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(w*0.45, w*0.4, h*0.45, 12), pm);
+    bowl.position.y = h*0.225; bowl.castShadow = true; g.add(bowl);
+    const tank = new THREE.Mesh(new THREE.BoxGeometry(w*0.85, h*0.5, 0.15), pm);
+    tank.position.set(0, h*0.75, -d/2 + 0.08); tank.castShadow = true; g.add(tank);
+  } else if (type === 'bath') {
+    add(w, h, d, 0, h/2, 0);
+    const im = new THREE.MeshStandardMaterial({ color: 0xe8f0f8, roughness: 0.15 });
+    const inner = new THREE.Mesh(new THREE.BoxGeometry(w - 0.16, 0.06, d - 0.16), im);
+    inner.position.y = h - 0.02; g.add(inner);
+  } else {
+    add(w, h, d, 0, h/2, 0);
+  }
+  return g;
+}
+
+function createWindowMesh(w, h, color) {
+  const g = new THREE.Group();
+  const frameT = 0.07, frameD = 0.1;
+  const fm = new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0.2 });
+  const add = (bw, bh, bd, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), fm);
+    m.position.set(x, y, z); m.castShadow = true; g.add(m);
+  };
+  add(w, frameT, frameD, 0, h/2 - frameT/2, 0);
+  add(w, frameT, frameD, 0, -h/2 + frameT/2, 0);
+  add(frameT, h - 2*frameT, frameD, -w/2 + frameT/2, 0, 0);
+  add(frameT, h - 2*frameT, frameD, w/2 - frameT/2, 0, 0);
+  add(frameT * 0.5, h - 2*frameT, frameD * 0.55, 0, 0, 0);
+  add(w - 2*frameT, frameT * 0.5, frameD * 0.55, 0, 0, 0);
+  const gm = new THREE.MeshPhysicalMaterial({ color: 0x88ccff, transparent: true, opacity: 0.35, roughness: 0.05, transmission: 0.6, thickness: 0.02 });
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(w - 2*frameT, h - 2*frameT), gm);
+  g.add(glass);
+  return g;
+}
+
+function createDoorMesh(w, h, color) {
+  const g = new THREE.Group();
+  const frameT = 0.08, frameD = 0.12;
+  const fm = new THREE.MeshStandardMaterial({ color, roughness: 0.6 });
+  const pm = new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0.05 });
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(w - 0.04, h - 0.04, 0.05), pm);
+  panel.castShadow = true; g.add(panel);
+  const add = (bw, bh, bd, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), fm);
+    m.position.set(x, y, z); m.castShadow = true; g.add(m);
+  };
+  add(w, frameT, frameD, 0, h/2 - frameT/2, 0);
+  add(frameT, h, frameD, -w/2 + frameT/2, 0, 0);
+  add(frameT, h, frameD, w/2 - frameT/2, 0, 0);
+  const hm = new THREE.MeshStandardMaterial({ color: 0xc9a860, roughness: 0.3, metalness: 0.85 });
+  const handle = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 12), hm);
+  handle.position.set(w/2 - 0.15, 0, 0.07); g.add(handle);
+  return g;
+}
+
+function placeOnWallEdge(mesh, wallIndex, along, y, h) {
+  const verts = state.room.vertices;
+  const start = verts[wallIndex];
+  const end = verts[(wallIndex + 1) % verts.length];
+  const dx = end.x - start.x, dz = end.z - start.z;
+  const length = Math.hypot(dx, dz);
+  const angle = Math.atan2(dz, dx);
+  const t = along / length;
+  const px = start.x + dx * t;
+  const pz = start.z + dz * t;
+  mesh.position.set(px, y + h/2, pz);
+  mesh.rotation.y = -angle;
+}
+
+function buildObjects() {
+  const g = new THREE.Group();
+  for (const obj of state.objects) {
+    let mesh;
+    if (obj.type === 'window') {
+      mesh = createWindowMesh(obj.w, obj.h, obj.color);
+      placeOnWallEdge(mesh, obj.wallIndex, obj.position, obj.y, obj.h);
+    } else if (obj.type === 'door') {
+      mesh = createDoorMesh(obj.w, obj.h, obj.color);
+      placeOnWallEdge(mesh, obj.wallIndex, obj.position, obj.y, obj.h);
+    } else {
+      const fdef = FURNITURE[obj.type] || {};
+      mesh = createFurniture(obj.type, obj.w, obj.h, obj.d, obj.color);
+      if (fdef.wallMounted) {
+        placeOnWallEdge(mesh, obj.wallIndex || 0, obj.position || 1.5, obj.y || 1.5, obj.h);
+      } else if (fdef.ceilingMounted) {
+        mesh.position.set(obj.x, state.room.height - obj.h, obj.z);
+      } else {
+        mesh.position.set(obj.x, 0, obj.z);
+        mesh.rotation.y = obj.rotY || 0;
+      }
+    }
+    if (mesh) {
+      mesh.userData.objectId = obj.id;
+      if (obj.type !== 'window' && obj.type !== 'door') {
+        mesh.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      }
+      g.add(mesh);
+    }
+  }
+  return g;
+}
+
+function rebuildAll(skipHistory = false) {
+  if (roomGroup) { scene.remove(roomGroup); disposeGroup(roomGroup); }
+  if (objectsGroup) { scene.remove(objectsGroup); disposeGroup(objectsGroup); }
+  roomGroup = buildRoom(); scene.add(roomGroup);
+  objectsGroup = buildObjects(); scene.add(objectsGroup);
+  scene.updateMatrixWorld(true);
+  updateSelection();
+  updateCost();
+  renderObjectList();
+  renderPatchList();
+  if (!skipHistory) pushHistory();
+  draw2d();
+}
+
+function updateSelection() {
+  if (selectionHelper) {
+    scene.remove(selectionHelper);
+    if (selectionHelper.geometry) selectionHelper.geometry.dispose();
+    if (selectionHelper.material) selectionHelper.material.dispose();
+    selectionHelper = null;
+  }
+  if (state.selectedId) {
+    const mesh = objectsGroup.children.find(m => m.userData.objectId === state.selectedId);
+    if (mesh) {
+      selectionHelper = new THREE.BoxHelper(mesh, 0xff2d46);
+      selectionHelper.material.depthTest = false;
+      selectionHelper.renderOrder = 999;
+      scene.add(selectionHelper);
+    }
+  }
+}
+
+/* ============== ИСТОРИЯ ============== */
+function snapshot() {
+  return JSON.parse(JSON.stringify({
+    room: state.room,
+    objects: state.objects,
+    patches: state.patches,
+    nextId: state.nextId
+  }));
+}
+function pushHistory() {
+  const snap = snapshot();
+  if (history.index < history.stack.length - 1) history.stack = history.stack.slice(0, history.index + 1);
+  history.stack.push(snap);
+  if (history.stack.length > history.maxSize) history.stack.shift();
+  history.index = history.stack.length - 1;
+  updateHistoryButtons();
+}
+function undo() {
+  if (history.index <= 0) return;
+  history.index--;
+  restoreSnapshot(history.stack[history.index]);
+  updateHistoryButtons();
+}
+function redo() {
+  if (history.index >= history.stack.length - 1) return;
+  history.index++;
+  restoreSnapshot(history.stack[history.index]);
+  updateHistoryButtons();
+}
+function restoreSnapshot(snap) {
+  Object.assign(state.room, snap.room);
+  state.objects = JSON.parse(JSON.stringify(snap.objects));
+  state.patches = JSON.parse(JSON.stringify(snap.patches || []));
+  state.nextId = snap.nextId;
+  state.selectedId = null;
+  state.selectedPatchId = null;
+  state.selectedWallIndex = null;
+  syncUIFromState();
+  rebuildAll(true);
+  renderProps();
+  renderPatchList();
+  updateWallInfo();
+  document.getElementById('propsPanel').classList.remove('on');
+}
+function updateHistoryButtons() {
+  document.getElementById('btnUndo').disabled = history.index <= 0;
+  document.getElementById('btnRedo').disabled = history.index >= history.stack.length - 1;
+}
+
+/* ============== СМЕТА ============== */
+function polygonArea(verts) {
+  let area = 0;
+  for (let i = 0; i < verts.length; i++) {
+    const j = (i + 1) % verts.length;
+    area += verts[i].x * verts[j].z - verts[j].x * verts[i].z;
+  }
+  return Math.abs(area) / 2;
+}
+function polygonPerimeter(verts) {
+  let p = 0;
+  for (let i = 0; i < verts.length; i++) {
+    const j = (i + 1) % verts.length;
+    p += Math.hypot(verts[j].x - verts[i].x, verts[j].z - verts[i].z);
+  }
+  return p;
+}
+function polygonCenter(verts) {
+  let x = 0, z = 0;
+  for (const v of verts) { x += v.x; z += v.z; }
+  return { x: x / verts.length, z: z / verts.length };
+}
+function updateCost() {
+  const r = state.room;
+  const floorArea = polygonArea(r.vertices);
+  const perim = polygonPerimeter(r.vertices);
+  const wallArea = perim * r.height;
+  const wallPrice = PRICES.wall[r.wallType] || 500;
+  const floorPrice = PRICES.floor[r.floorType] || 600;
+  const wallCost = Math.round(wallArea * wallPrice);
+  const floorCost = Math.round(floorArea * floorPrice);
+  let furnCost = 0;
+  for (const obj of state.objects) {
+    if (obj.type === 'window') furnCost += 12000;
+    else if (obj.type === 'door') furnCost += 8000;
+    else { const f = FURNITURE[obj.type]; if (f) furnCost += f.price; }
+  }
+  const total = wallCost + floorCost + furnCost + 50000;
+  document.getElementById('costBox').innerHTML = `
+    <div class="row"><span>Стены (${wallArea.toFixed(1)} м²)</span><b>${wallCost.toLocaleString('ru-RU')} ₽</b></div>
+    <div class="row"><span>Пол (${floorArea.toFixed(1)} м²)</span><b>${floorCost.toLocaleString('ru-RU')} ₽</b></div>
+    <div class="row"><span>Мебель (${state.objects.filter(o=>o.type!=='window'&&o.type!=='door').length} шт)</span><b>${furnCost.toLocaleString('ru-RU')} ₽</b></div>
+    <div class="row"><span>Работа</span><b>50 000 ₽</b></div>
+    <div class="cost-total">${total.toLocaleString('ru-RU')} ₽</div>
+  `;
+}
+
+/* ============== 2D CANVAS ============== */
+function draw2d() {
+  if (state.viewMode !== '2d') return;
+  const dpr = Math.min(window.devicePixelRatio, 2);
+  const W = container.clientWidth, H = container.clientHeight;
+  canvas2d.width = W * dpr;
+  canvas2d.height = H * dpr;
+  canvas2d.style.width = W + 'px';
+  canvas2d.style.height = H + 'px';
+  const ctx = canvas2d.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#050a18';
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  const zoom = state.view2d.zoom;
+  const cx = W / 2 + state.view2d.panX;
+  const cy = H / 2 + state.view2d.panY;
+  const tx = x => cx + x * zoom;
+  const ty = z => cy + z * zoom;
+
+  ctx.strokeStyle = 'rgba(120,170,255,0.08)';
+  ctx.lineWidth = 1;
+  const gridSize = zoom * 0.5;
+  for (let x = cx % gridSize; x < W; x += gridSize) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let y = cy % gridSize; y < H; y += gridSize) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+
+  const verts = state.room.vertices;
+  if (verts.length > 0) {
+    ctx.beginPath();
+    verts.forEach((v, i) => i === 0 ? ctx.moveTo(tx(v.x), ty(v.z)) : ctx.lineTo(tx(v.x), ty(v.z)));
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(55,198,255,0.08)';
+    ctx.fill();
+    ctx.lineWidth = Math.max(3, state.room.thickness * zoom);
+    ctx.strokeStyle = '#37c6ff';
+    ctx.lineJoin = 'miter';
+    ctx.beginPath();
+    verts.forEach((v, i) => i === 0 ? ctx.moveTo(tx(v.x), ty(v.z)) : ctx.lineTo(tx(v.x), ty(v.z)));
+    ctx.closePath();
+    ctx.stroke();
+
+    // Патчи на стенах
+    for (const patch of state.patches) {
+      const start = verts[patch.wallIndex];
+      const end = verts[(patch.wallIndex + 1) % verts.length];
+      if (!start || !end) continue;
+      const dx = end.x - start.x, dz = end.z - start.z;
+      const len = Math.hypot(dx, dz);
+      if (len < 0.01) continue;
+      const t1 = patch.u / len;
+      const t2 = (patch.u + patch.w) / len;
+      const x1 = start.x + dx * t1, z1 = start.z + dz * t1;
+      const x2 = start.x + dx * t2, z2 = start.z + dz * t2;
+      const isSel = patch.id === state.selectedPatchId;
+      ctx.strokeStyle = isSel ? '#ff2d46' : patch.color;
+      ctx.lineWidth = isSel ? 12 : 8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(tx(x1), ty(z1));
+      ctx.lineTo(tx(x2), ty(z2));
+      ctx.stroke();
+      ctx.lineCap = 'butt';
+    }
+
+    for (let i = 0; i < verts.length; i++) {
+      const v = verts[i];
+      const isSel = state.selectedWallIndex === i;
+      ctx.beginPath();
+      ctx.arc(tx(v.x), ty(v.z), 6, 0, Math.PI * 2);
+      ctx.fillStyle = isSel ? '#ff2d46' : '#37c6ff';
+      ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+
+    for (const obj of state.objects) {
+      if (obj.type === 'window' || obj.type === 'door') {
+        const start = verts[obj.wallIndex];
+        const end = verts[(obj.wallIndex + 1) % verts.length];
+        if (!start || !end) continue;
+        const dx = end.x - start.x, dz = end.z - start.z;
+        const length = Math.hypot(dx, dz);
+        const t1 = (obj.position - obj.w/2) / length;
+        const t2 = (obj.position + obj.w/2) / length;
+        const x1 = start.x + dx * t1, z1 = start.z + dz * t1;
+        const x2 = start.x + dx * t2, z2 = start.z + dz * t2;
+        ctx.strokeStyle = obj.type === 'window' ? '#ffffff' : '#8b4513';
+        ctx.lineWidth = Math.max(4, state.room.thickness * zoom + 2);
+        ctx.beginPath();
+        ctx.moveTo(tx(x1), ty(z1));
+        ctx.lineTo(tx(x2), ty(z2));
+        ctx.stroke();
+      }
+    }
+  }
+
+  for (const obj of state.objects) {
+    if (obj.type === 'window' || obj.type === 'door') continue;
+    const fdef = FURNITURE[obj.type] || {};
+    if (fdef.wallMounted) continue;
+    const isSel = obj.id === state.selectedId;
+    ctx.save();
+    ctx.translate(tx(obj.x), ty(obj.z));
+    ctx.rotate(obj.rotY || 0);
+    const w2 = obj.w * zoom, d2 = obj.d * zoom;
+    ctx.fillStyle = isSel ? 'rgba(255,45,70,0.35)' : 'rgba(255,171,31,0.25)';
+    ctx.strokeStyle = isSel ? '#ff2d46' : '#ffab1f';
+    ctx.lineWidth = isSel ? 2 : 1;
+    ctx.fillRect(-w2/2, -d2/2, w2, d2);
+    ctx.strokeRect(-w2/2, -d2/2, w2, d2);
+    ctx.fillStyle = '#e9effc';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(fdef.label || obj.type, 0, 4);
+    ctx.restore();
+  }
+
+  if (state.drawMode && state.drawPoints.length > 0) {
+    ctx.strokeStyle = '#ffab1f';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    state.drawPoints.forEach((p, i) => i === 0 ? ctx.moveTo(tx(p.x), ty(p.z)) : ctx.lineTo(tx(p.x), ty(p.z)));
+    ctx.stroke();
+    ctx.setLineDash([]);
+    for (const p of state.drawPoints) {
+      ctx.beginPath();
+      ctx.arc(tx(p.x), ty(p.z), 4, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffab1f';
+      ctx.fill();
+    }
+  }
+}
+
+/* ============== 2D ВЗАИМОДЕЙСТВИЕ ============== */
+let dragging2d = null;
+let panning2d = false;
+let panStart = null;
+
+function screenToWorld2d(e) {
+  const rect = canvas2d.getBoundingClientRect();
+  const W = rect.width, H = rect.height;
+  const cx = W / 2 + state.view2d.panX;
+  const cy = H / 2 + state.view2d.panY;
+  return {
+    x: (e.clientX - rect.left - cx) / state.view2d.zoom,
+    z: (e.clientY - rect.top - cy) / state.view2d.zoom
+  };
+}
+
+canvas2d.addEventListener('mousedown', e => {
+  if (e.button === 2) {
+    panning2d = true;
+    panStart = { x: e.clientX - state.view2d.panX, y: e.clientY - state.view2d.panY };
+    canvas2d.style.cursor = 'grabbing';
+    return;
+  }
+  if (e.button !== 0) return;
+  const p = screenToWorld2d(e);
+
+  if (state.drawMode) {
+    if (state.drawPoints.length > 2) {
+      const first = state.drawPoints[0];
+      if (Math.hypot(p.x - first.x, p.z - first.z) < 0.3) {
+        state.room.vertices = state.drawPoints.map(pt => ({ x: pt.x, z: pt.z }));
+        state.drawPoints = [];
+        state.drawMode = false;
+        document.getElementById('btnDrawWall').classList.remove('on');
+        rebuildAll();
+        document.getElementById('statusText').textContent = 'Комната создана!';
+        return;
+      }
+    }
+    state.drawPoints.push(p);
+    draw2d();
+    return;
+  }
+
+  const verts = state.room.vertices;
+  for (let i = 0; i < verts.length; i++) {
+    if (Math.hypot(p.x - verts[i].x, p.z - verts[i].z) < 0.25) {
+      dragging2d = { type: 'vertex', index: i };
+      canvas2d.style.cursor = 'move';
+      return;
+    }
+  }
+
+  for (let i = 0; i < verts.length; i++) {
+    const start = verts[i], end = verts[(i + 1) % verts.length];
+    const dx = end.x - start.x, dz = end.z - start.z;
+    const len = Math.hypot(dx, dz);
+    if (len < 0.01) continue;
+    const t = Math.max(0, Math.min(1, ((p.x - start.x) * dx + (p.z - start.z) * dz) / (len * len)));
+    const closest = { x: start.x + dx * t, z: start.z + dz * t };
+    if (Math.hypot(p.x - closest.x, p.z - closest.z) < 0.15) {
+      state.selectedWallIndex = i;
+      state.selectedId = null;
+      state.selectedPatchId = null;
+      updateWallInfo();
+      updateSelection();
+      renderObjectList();
+      renderPatchList();
+      document.getElementById('propsPanel').classList.remove('on');
+      draw2d();
+      return;
+    }
+  }
+
+  const hit = findObjectAt(p);
+  if (hit) {
+    state.selectedId = hit.id;
+    state.selectedWallIndex = null;
+    state.selectedPatchId = null;
+    dragging2d = { type: 'object', obj: hit, offsetX: p.x - hit.x, offsetZ: p.z - hit.z };
+    canvas2d.style.cursor = 'move';
+    renderObjectList();
+    renderProps();
+    renderPatchList();
+    updateWallInfo();
+    updateSelection();
+    draw2d();
+    return;
+  }
+
+  state.selectedId = null;
+  state.selectedWallIndex = null;
+  state.selectedPatchId = null;
+  renderObjectList();
+  renderProps();
+  renderPatchList();
+  updateWallInfo();
+  updateSelection();
+  document.getElementById('propsPanel').classList.remove('on');
+  draw2d();
+});
+
+canvas2d.addEventListener('mousemove', e => {
+  if (panning2d) {
+    state.view2d.panX = e.clientX - panStart.x;
+    state.view2d.panY = e.clientY - panStart.y;
+    draw2d();
+    return;
+  }
+  if (!dragging2d) return;
+  const p = screenToWorld2d(e);
+  if (dragging2d.type === 'vertex') {
+    state.room.vertices[dragging2d.index] = { x: p.x, z: p.z };
+    rebuildAll(true);
+  } else if (dragging2d.type === 'object') {
+    const obj = dragging2d.obj;
+    obj.x = p.x - dragging2d.offsetX;
+    obj.z = p.z - dragging2d.offsetZ;
+    rebuildAll(true);
+  }
+});
+
+canvas2d.addEventListener('mouseup', () => {
+  if (panning2d) { panning2d = false; canvas2d.style.cursor = 'crosshair'; }
+  if (dragging2d) {
+    dragging2d = null;
+    canvas2d.style.cursor = 'crosshair';
+    pushHistory();
+  }
+});
+
+canvas2d.addEventListener('wheel', e => {
+  e.preventDefault();
+  const factor = e.deltaY < 0 ? 1.15 : 0.87;
+  const rect = canvas2d.getBoundingClientRect();
+  const mx = e.clientX - rect.left - rect.width/2 - state.view2d.panX;
+  const my = e.clientY - rect.top - rect.height/2 - state.view2d.panY;
+  const oldZoom = state.view2d.zoom;
+  state.view2d.zoom = Math.max(20, Math.min(300, oldZoom * factor));
+  const ratio = state.view2d.zoom / oldZoom;
+  state.view2d.panX -= mx * (ratio - 1);
+  state.view2d.panY -= my * (ratio - 1);
+  draw2d();
+}, { passive: false });
+
+canvas2d.addEventListener('contextmenu', e => e.preventDefault());
+
+function findObjectAt(p) {
+  for (let i = state.objects.length - 1; i >= 0; i--) {
+    const obj = state.objects[i];
+    if (obj.type === 'window' || obj.type === 'door') continue;
+    const fdef = FURNITURE[obj.type] || {};
+    if (fdef.wallMounted) continue;
+    const dx = p.x - obj.x, dz = p.z - obj.z;
+    const cos = Math.cos(-(obj.rotY || 0)), sin = Math.sin(-(obj.rotY || 0));
+    const lx = dx * cos - dz * sin;
+    const lz = dx * sin + dz * cos;
+    if (Math.abs(lx) <= obj.w/2 && Math.abs(lz) <= obj.d/2) return obj;
+  }
+  return null;
+}
+
+/* ============== ОБЪЕКТЫ ============== */
+function addObject(type, wallIndex = null) {
+  const id = state.nextId++;
+  const fdef = FURNITURE[type];
+  let obj;
+  if (type === 'window' || type === 'door') {
+    if (wallIndex === null || wallIndex === undefined) {
+      document.getElementById('statusText').textContent = 'Сначала выберите стену в 2D-плане';
+      return;
+    }
+    const verts = state.room.vertices;
+    const start = verts[wallIndex], end = verts[(wallIndex + 1) % verts.length];
+    const len = Math.hypot(end.x - start.x, end.z - start.z);
+    if (len < 0.8) { document.getElementById('statusText').textContent = 'Стена слишком короткая'; return; }
+    if (type === 'window') obj = { id, type, wallIndex, position: len/2, w: Math.min(1.2, len*0.6), h: 1.4, y: 0.9, color: '#ffffff' };
+    else obj = { id, type, wallIndex, position: len/2, w: Math.min(0.9, len*0.5), h: 2.1, y: 0, color: '#8b4513' };
+  } else {
+    const center = polygonCenter(state.room.vertices);
+    if (fdef.wallMounted) {
+      const wi = wallIndex !== null ? wallIndex : 0;
+      const verts = state.room.vertices;
+      const start = verts[wi], end = verts[(wi + 1) % verts.length];
+      const len = Math.hypot(end.x - start.x, end.z - start.z);
+      obj = { id, type, wallIndex: wi, position: len/2, y: 1.5, w: fdef.w, h: fdef.h, d: fdef.d, color: fdef.color };
+    } else if (fdef.ceilingMounted) {
+      obj = { id, type, x: center.x, z: center.z, w: fdef.w, h: fdef.h, d: fdef.d, color: fdef.color };
+    } else {
+      obj = { id, type, x: center.x + (Math.random()-0.5), z: center.z + (Math.random()-0.5), w: fdef.w, h: fdef.h, d: fdef.d, color: fdef.color, rotY: 0 };
+    }
+  }
+  state.objects.push(obj);
+  state.selectedId = id;
+  state.selectedPatchId = null;
+  rebuildAll();
+  renderProps();
+}
+
+function deleteObject(id) {
+  state.objects = state.objects.filter(o => o.id !== id);
+  if (state.selectedId === id) state.selectedId = null;
+  rebuildAll();
+  renderProps();
+}
+
+function duplicateObject(id) {
+  const obj = state.objects.find(o => o.id === id);
+  if (!obj) return;
+  const copy = JSON.parse(JSON.stringify(obj));
+  copy.id = state.nextId++;
+  if (copy.type !== 'window' && copy.type !== 'door') {
+    if (copy.x !== undefined) { copy.x += 0.3; copy.z += 0.3; }
+  }
+  state.objects.push(copy);
+  state.selectedId = copy.id;
+  rebuildAll();
+  renderProps();
+}
+
+function renderObjectList() {
+  const list = document.getElementById('objList');
+  list.innerHTML = '';
+  document.getElementById('objCount').textContent = state.objects.length;
+  document.getElementById('emptyMsg').style.display = state.objects.length === 0 ? 'block' : 'none';
+  state.objects.forEach(obj => {
+    const el = document.createElement('div');
+    el.className = 'obj-item' + (obj.id === state.selectedId ? ' sel' : '');
+    let icon = '📦', name = '';
+    if (obj.type === 'window') { icon = '🪟'; name = `Окно ${obj.w.toFixed(1)}×${obj.h.toFixed(1)}`; }
+    else if (obj.type === 'door') { icon = '🚪'; name = `Дверь ${obj.w.toFixed(1)}×${obj.h.toFixed(1)}`; }
+    else { const f = FURNITURE[obj.type]; icon = f?.icon || '🪑'; name = f?.label || obj.type; }
+    el.innerHTML = `<span>${icon}</span><span class="nm">${name}</span><button class="del">×</button>`;
+    el.addEventListener('click', e => {
+      if (e.target.classList.contains('del')) { deleteObject(obj.id); return; }
+      state.selectedId = obj.id;
+      state.selectedWallIndex = null;
+      state.selectedPatchId = null;
+      updateSelection();
+      renderObjectList();
+      renderPatchList();
+      renderProps();
+      updateWallInfo();
+    });
+    list.appendChild(el);
+  });
+}
+
+function updateWallInfo() {
+  const el = document.getElementById('wSel');
+  if (state.selectedWallIndex !== null) {
+    const verts = state.room.vertices;
+    const start = verts[state.selectedWallIndex], end = verts[(state.selectedWallIndex + 1) % verts.length];
+    const len = Math.hypot(end.x - start.x, end.z - start.z);
+    el.textContent = `#${state.selectedWallIndex + 1} (${len.toFixed(1)} м)`;
+  } else {
+    el.textContent = 'не выбрана';
+  }
+}
+
+function renderProps() {
+  if (state.selectedPatchId) return;
+  const panel = document.getElementById('propsPanel');
+  const content = document.getElementById('propsContent');
+  if (!state.selectedId) { panel.classList.remove('on'); return; }
+  const obj = state.objects.find(o => o.id === state.selectedId);
+  if (!obj) { panel.classList.remove('on'); return; }
+  panel.classList.add('on');
+  const fdef = FURNITURE[obj.type] || {};
+  let html = '';
+
+  if (obj.type === 'window' || obj.type === 'door' || fdef.wallMounted) {
+    const verts = state.room.vertices;
+    const start = verts[obj.wallIndex], end = verts[(obj.wallIndex + 1) % verts.length];
+    const wallLen = Math.hypot(end.x - start.x, end.z - start.z);
+    const maxPos = wallLen - obj.w/2;
+    const maxY = Math.max(0.1, state.room.height - obj.h - 0.05);
+    html += field('Позиция на стене', 'range', obj.position, obj.w/2, maxPos, 0.05, 'position', v => v.toFixed(2) + ' м');
+    html += field('Высота', 'range', obj.y || 0, 0, maxY, 0.05, 'y', v => v.toFixed(2) + ' м');
+    html += field('Ширина', 'range', obj.w, 0.3, Math.max(0.4, wallLen - 0.2), 0.05, 'w', v => v.toFixed(2) + ' м');
+    html += field('Высота', 'range', obj.h, 0.3, state.room.height - 0.1, 0.05, 'h', v => v.toFixed(2) + ' м');
+    html += field('Цвет', 'color', obj.color, 0, 0, 0, 'color', null);
+  } else {
+    html += field('Позиция X', 'range', obj.x, -10, 10, 0.05, 'x', v => v.toFixed(2) + ' м');
+    html += field('Позиция Z', 'range', obj.z, -10, 10, 0.05, 'z', v => v.toFixed(2) + ' м');
+    html += field('Ширина', 'range', obj.w, 0.2, 4, 0.05, 'w', v => v.toFixed(2) + ' м');
+    html += field('Глубина', 'range', obj.d, 0.2, 4, 0.05, 'd', v => v.toFixed(2) + ' м');
+    html += field('Высота', 'range', obj.h, 0.1, 2.5, 0.05, 'h', v => v.toFixed(2) + ' м');
+    html += field('Поворот', 'range', ((obj.rotY || 0) * 180 / Math.PI), 0, 360, 5, 'rotY', v => Math.round(v) + '°');
+    html += field('Цвет', 'color', obj.color, 0, 0, 0, 'color', null);
+  }
+  content.innerHTML = html;
+  content.querySelectorAll('input').forEach(input => {
+    input.addEventListener('input', e => {
+      const key = e.target.dataset.key;
+      const obj2 = state.objects.find(o => o.id === state.selectedId);
+      if (!obj2) return;
+      if (e.target.type === 'color') obj2[key] = e.target.value;
+      else if (key === 'rotY') obj2[key] = parseFloat(e.target.value) * Math.PI / 180;
+      else obj2[key] = parseFloat(e.target.value);
+      rebuildAll();
+      const lbl = e.target.parentElement.querySelector('b span');
+      if (lbl && e.target.type !== 'color') {
+        if (key === 'rotY') lbl.textContent = Math.round(parseFloat(e.target.value)) + '°';
+        else lbl.textContent = parseFloat(e.target.value).toFixed(2) + ' м';
+      }
+    });
+  });
+}
+
+function field(label, type, val, min, max, step, key, fmt) {
+  if (type === 'color') return `<div class="field"><label>${label}</label><input type="color" data-key="${key}" value="${val}"></div>`;
+  return `<div class="field"><label>${label} <b><span>${fmt(val)}</span></b></label>
+    <input type="range" data-key="${key}" min="${min}" max="${max}" step="${step}" value="${val}"></div>`;
+}
+
+/* ============== КАТАЛОГ МЕБЕЛИ ============== */
+function renderFurnGrid() {
+  const grid = document.getElementById('furnGrid');
+  grid.innerHTML = '';
+  if (window.CATALOG && window.CATALOG.furniture && window.CATALOG.furniture.length > 0) {
+    window.CATALOG.furniture.forEach(item => {
+      const card = document.createElement('div');
+      card.className = 'furn-card';
+      card.innerHTML = `
+        <span class="ic">${item.icon || '🪑'}</span>
+        <span class="lb">${item.name || item.type}</span>
+        <span class="pr">${(((item.price || 0) / 1000).toFixed(0))}к₽</span>
+      `;
+      card.addEventListener('click', () => addObjectFromCatalog(item));
+      grid.appendChild(card);
+    });
+    return;
+  }
+  for (const [type, f] of Object.entries(FURNITURE)) {
+    if (f.wallMounted || f.ceilingMounted) continue;
+    const card = document.createElement('div');
+    card.className = 'furn-card';
+    card.innerHTML = `<span class="ic">${f.icon}</span><span class="lb">${f.label}</span><span class="pr">${(f.price/1000).toFixed(0)}к₽</span>`;
+    card.addEventListener('click', () => addObject(type));
+    grid.appendChild(card);
+  }
+}
+
+function addObjectFromCatalog(item) {
+  const id = state.nextId++;
+  const center = polygonCenter(state.room.vertices);
+  const fdef = FURNITURE[item.type] || {};
+  const obj = {
+    id,
+    type: item.type,
+    catalogId: item.id,
+    x: center.x + (Math.random() - 0.5),
+    z: center.z + (Math.random() - 0.5),
+    w: (item.dimensions && item.dimensions.w) || fdef.w || 1,
+    h: (item.dimensions && item.dimensions.h) || fdef.h || 1,
+    d: (item.dimensions && item.dimensions.d) || fdef.d || 1,
+    color: (item.colors && item.colors[0]) || fdef.color || '#8b5a2b',
+    rotY: 0
+  };
+  state.objects.push(obj);
+  state.selectedId = id;
+  state.selectedPatchId = null;
+  rebuildAll();
+  renderProps();
+  document.getElementById('statusText').textContent = `Добавлено: ${item.name || item.type}`;
+}
+
+/* ============== ШАБЛОНЫ ============== */
+function applyTemplate(tpl) {
+  const W = 5, D = 4;
+  let verts;
+  if (tpl === 'rect') verts = [{x:-W/2,z:-D/2},{x:W/2,z:-D/2},{x:W/2,z:D/2},{x:-W/2,z:D/2}];
+  else if (tpl === 'L') verts = [{x:-3,z:-2},{x:1,z:-2},{x:1,z:0},{x:3,z:0},{x:3,z:2},{x:-3,z:2}];
+  else if (tpl === 'U') verts = [{x:-3,z:-2},{x:-1.5,z:-2},{x:-1.5,z:0},{x:1.5,z:0},{x:1.5,z:-2},{x:3,z:-2},{x:3,z:2},{x:-3,z:2}];
+  else if (tpl === 'studio') verts = [{x:-3,z:-2},{x:3,z:-2},{x:3,z:2},{x:0.5,z:2},{x:0.5,z:0},{x:-1.5,z:0},{x:-1.5,z:2},{x:-3,z:2}];
+  else return;
+  state.room.vertices = verts;
+  state.objects = state.objects.filter(o => o.type !== 'window' && o.type !== 'door');
+  state.patches = [];
+  state.selectedWallIndex = null;
+  state.selectedId = null;
+  state.selectedPatchId = null;
+  rebuildAll();
+  document.getElementById('statusText').textContent = `Шаблон "${tpl}" применён`;
+}
+
+/* ============== СИНХРОНИЗАЦИЯ UI ============== */
+function syncUIFromState() {
+  const r = state.room;
+  document.getElementById('inH').value = r.height;
+  document.getElementById('vH').textContent = r.height.toFixed(1);
+  document.getElementById('inThk').value = Math.round(r.thickness * 100);
+  document.getElementById('vThk').textContent = Math.round(r.thickness * 100);
+  document.getElementById('wallType').value = r.wallType;
+  document.getElementById('inWallColor').value = r.wallColor;
+  document.getElementById('inTileSize').value = Math.round(r.tileSize * 100);
+  document.getElementById('vTileSize').textContent = Math.round(r.tileSize * 100);
+  document.getElementById('tilePattern').value = r.tilePattern;
+  document.getElementById('inGroutColor').value = r.groutColor;
+  document.getElementById('floorType').value = r.floorType;
+  document.getElementById('inFloorColor').value = r.floorColor;
+  document.getElementById('inCeilColor').value = r.ceilingColor;
+  document.getElementById('timeOfDay').value = r.timeOfDay;
+  document.getElementById('inLightInt').value = Math.round(r.lightInt * 100);
+  document.getElementById('vLightInt').textContent = Math.round(r.lightInt * 100);
+  document.getElementById('togCeil').classList.toggle('on', r.showCeiling);
+  document.getElementById('togSkirt').classList.toggle('on', r.showSkirt);
+  document.getElementById('tileSizeField').style.display = r.wallType === 'tile' ? 'flex' : 'none';
+  document.getElementById('tilePatternField').style.display = r.wallType === 'tile' ? 'flex' : 'none';
+  document.getElementById('groutField').style.display = r.wallType === 'tile' ? 'flex' : 'none';
+  document.getElementById('statusMode').innerHTML = `вид: <b>${state.viewMode === '2d' ? '2D план' : '3D'}</b>`;
+  document.getElementById('statusWalls').innerHTML = `стен: <b>${r.vertices.length}</b>`;
+  document.getElementById('statusSel').innerHTML = `выбрано: <b>${state.selectedId ? '#' + state.selectedId : (state.selectedPatchId ? 'заплатка #' + state.selectedPatchId : (state.selectedWallIndex !== null ? 'стена #' + (state.selectedWallIndex+1) : '—'))}</b>`;
+}
+
+/* ============== ОСВЕЩЕНИЕ ============== */
+function applyLighting() {
+  const r = state.room;
+  const tm = TIMES[r.timeOfDay] || TIMES.day;
+  sunLight.position.set(...tm.sunPos);
+  sunLight.color.setHex(tm.sunColor);
+  sunLight.intensity = tm.sunInt * r.lightInt;
+  ambientLight.intensity = tm.ambInt * r.lightInt;
+  scene.background = new THREE.Color(tm.sky);
+}
+
+/* ============== 3D ВЗАИМОДЕЙСТВИЕ ============== */
+let dragging = null;
+const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+
+function updateMouse(e) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+}
+
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (state.walkMode || state.tourMode || e.button !== 0) return;
+  updateMouse(e);
+  raycaster.setFromCamera(mouse, camera);
+  const intersects = raycaster.intersectObjects(objectsGroup.children, true);
+  if (intersects.length > 0) {
+    let obj = intersects[0].object;
+    while (obj && !obj.userData.objectId) obj = obj.parent;
+    if (obj) {
+      const data = state.objects.find(o => o.id === obj.userData.objectId);
+      const fdef = FURNITURE[data?.type] || {};
+      if (data && data.type !== 'window' && data.type !== 'door' && !fdef.wallMounted && !fdef.ceilingMounted) {
+        dragging = { obj: data, moved: false };
+        orbit.enabled = false;
+        renderer.domElement.style.cursor = 'grabbing';
+      }
+    }
+  }
+});
+
+renderer.domElement.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  updateMouse(e);
+  raycaster.setFromCamera(mouse, camera);
+  const point = new THREE.Vector3();
+  if (raycaster.ray.intersectPlane(dragPlane, point)) {
+    dragging.obj.x = Math.round(point.x * 4) / 4;
+    dragging.obj.z = Math.round(point.z * 4) / 4;
+    dragging.moved = true;
+    rebuildAll(true);
+  }
+});
+
+renderer.domElement.addEventListener('pointerup', () => {
+  if (dragging) {
+    const moved = dragging.moved;
+    dragging = null;
+    orbit.enabled = true;
+    renderer.domElement.style.cursor = 'default';
+    if (moved) { pushHistory(); renderProps(); }
+  }
+});
+
+let pointerDownPos = null;
+renderer.domElement.addEventListener('pointerdown', e => { pointerDownPos = { x: e.clientX, y: e.clientY }; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!pointerDownPos) return;
+  const dx = e.clientX - pointerDownPos.x, dy = e.clientY - pointerDownPos.y;
+  pointerDownPos = null;
+  if (dx*dx + dy*dy > 25) return;
+  if (state.walkMode || state.tourMode) return;
+  updateMouse(e);
+  raycaster.setFromCamera(mouse, camera);
+
+  let intersects = raycaster.intersectObjects(objectsGroup.children, true);
+  if (intersects.length > 0) {
+    let obj = intersects[0].object;
+    while (obj && !obj.userData.objectId) obj = obj.parent;
+    if (obj) {
+      state.selectedId = obj.userData.objectId;
+      state.selectedWallIndex = null;
+      state.selectedPatchId = null;
+      updateSelection();
+      renderObjectList();
+      renderPatchList();
+      renderProps();
+      updateWallInfo();
+      return;
+    }
+  }
+
+  // Проверка патчей в roomGroup
+  const rIntersects = raycaster.intersectObjects(roomGroup.children, true);
+  for (const hit of rIntersects) {
+    let obj = hit.object;
+    while (obj && !obj.userData.patchId) obj = obj.parent;
+    if (obj && obj.userData.patchId) {
+      state.selectedPatchId = obj.userData.patchId;
+      state.selectedId = null;
+      state.selectedWallIndex = null;
+      updateSelection();
+      renderObjectList();
+      renderPatchList();
+      renderPatchProps();
+      updateWallInfo();
+      return;
+    }
+  }
+
+  state.selectedId = null;
+  state.selectedPatchId = null;
+  state.selectedWallIndex = null;
+  updateSelection();
+  renderObjectList();
+  renderPatchList();
+  document.getElementById('propsPanel').classList.remove('on');
+  updateWallInfo();
+});
+
+/* ============== ПЕРЕКЛЮЧЕНИЕ ВИДА ============== */
+function setViewMode(mode) {
+  state.viewMode = mode;
+  document.getElementById('app').dataset.view = mode;
+  document.getElementById('btnView3d').classList.toggle('on', mode === '3d');
+  document.getElementById('btnView2d').classList.toggle('on', mode === '2d');
+  document.getElementById('btnDrawWall').style.display = mode === '2d' ? 'inline-flex' : 'none';
+  if (mode === '2d') {
+    if (state.walkMode) exitWalkMode();
+    if (state.tourMode) exitTourMode();
+    draw2d();
+  } else {
+    state.drawMode = false;
+    state.drawPoints = [];
+    document.getElementById('btnDrawWall').classList.remove('on');
+  }
+  syncUIFromState();
+}
+
+document.getElementById('btnView3d').addEventListener('click', () => setViewMode('3d'));
+document.getElementById('btnView2d').addEventListener('click', () => setViewMode('2d'));
+document.getElementById('btnDrawWall').addEventListener('click', () => {
+  state.drawMode = !state.drawMode;
+  state.drawPoints = [];
+  document.getElementById('btnDrawWall').classList.toggle('on', state.drawMode);
+  if (state.drawMode) document.getElementById('statusText').textContent = 'Кликайте точки. Замкните на первую точку.';
+  draw2d();
+});
+
+/* ============== UI ОБРАБОТЧИКИ ============== */
+document.getElementById('inH').addEventListener('input', e => {
+  state.room.height = parseFloat(e.target.value);
+  document.getElementById('vH').textContent = state.room.height.toFixed(1);
+  rebuildAll();
+});
+document.getElementById('inThk').addEventListener('input', e => {
+  state.room.thickness = parseFloat(e.target.value) / 100;
+  document.getElementById('vThk').textContent = e.target.value;
+  rebuildAll();
+});
+document.getElementById('wallType').addEventListener('change', e => {
+  state.room.wallType = e.target.value;
+  syncUIFromState();
+  rebuildAll();
+});
+document.getElementById('inWallColor').addEventListener('input', e => { state.room.wallColor = e.target.value; rebuildAll(); });
+document.getElementById('tilePattern').addEventListener('change', e => { state.room.tilePattern = e.target.value; rebuildAll(); });
+document.getElementById('inTileSize').addEventListener('input', e => {
+  state.room.tileSize = parseFloat(e.target.value) / 100;
+  document.getElementById('vTileSize').textContent = e.target.value;
+  rebuildAll();
+});
+document.getElementById('inGroutColor').addEventListener('input', e => { state.room.groutColor = e.target.value; rebuildAll(); });
+document.getElementById('floorType').addEventListener('change', e => { state.room.floorType = e.target.value; rebuildAll(); });
+document.getElementById('inFloorColor').addEventListener('input', e => { state.room.floorColor = e.target.value; rebuildAll(); });
+document.getElementById('inCeilColor').addEventListener('input', e => { state.room.ceilingColor = e.target.value; rebuildAll(); });
+document.getElementById('togCeil').addEventListener('click', e => {
+  state.room.showCeiling = !state.room.showCeiling;
+  e.currentTarget.classList.toggle('on', state.room.showCeiling);
+  rebuildAll();
+});
+document.getElementById('togSkirt').addEventListener('click', e => {
+  state.room.showSkirt = !state.room.showSkirt;
+  e.currentTarget.classList.toggle('on', state.room.showSkirt);
+  rebuildAll();
+});
+document.getElementById('timeOfDay').addEventListener('change', e => { state.room.timeOfDay = e.target.value; applyLighting(); });
+document.getElementById('inLightInt').addEventListener('input', e => {
+  state.room.lightInt = parseFloat(e.target.value) / 100;
+  document.getElementById('vLightInt').textContent = e.target.value;
+  applyLighting();
+});
+
+document.querySelectorAll('[data-pal]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const pal = PALETTES[btn.dataset.pal];
+    if (!pal) return;
+    state.room.wallColor = pal.wall;
+    state.room.floorColor = pal.floor;
+    state.room.ceilingColor = pal.ceil;
+    document.querySelectorAll('[data-pal]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    syncUIFromState();
+    rebuildAll();
+  });
+});
+
+document.querySelectorAll('[data-tpl]').forEach(btn => {
+  btn.addEventListener('click', () => applyTemplate(btn.dataset.tpl));
+});
+
+document.getElementById('addPatchBtn').addEventListener('click', addPatch);
+
+document.getElementById('addWindow').addEventListener('click', () => {
+  if (state.selectedWallIndex === null) { document.getElementById('statusText').textContent = 'Сначала кликните стену в 2D'; return; }
+  addObject('window', state.selectedWallIndex);
+});
+document.getElementById('addDoor').addEventListener('click', () => {
+  if (state.selectedWallIndex === null) { document.getElementById('statusText').textContent = 'Сначала кликните стену в 2D'; return; }
+  addObject('door', state.selectedWallIndex);
+});
+
+document.getElementById('btnUndo').addEventListener('click', undo);
+document.getElementById('btnRedo').addEventListener('click', redo);
+
+document.querySelectorAll('[data-cam]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (state.walkMode) exitWalkMode();
+    if (state.tourMode) exitTourMode();
+    setViewMode('3d');
+    const center = polygonCenter(state.room.vertices);
+    const type = btn.dataset.cam;
+    const maxDim = Math.max(Math.abs(center.x)*2 + 3, Math.abs(center.z)*2 + 3, 8);
+    if (type === 'iso') { camera.position.set(center.x + 6, 6, center.z + 7); orbit.target.set(center.x, 1.5, center.z); }
+    else if (type === 'front') { camera.position.set(center.x, state.room.height/2, center.z + maxDim); orbit.target.set(center.x, state.room.height/2, center.z); }
+    else if (type === 'top') { camera.position.set(center.x, maxDim * 1.5, center.z + 0.001); orbit.target.set(center.x, 0, center.z); }
+    else if (type === 'in') { camera.position.set(center.x, 1.6, center.z); orbit.target.set(center.x, 1.6, center.z - 1); }
+    orbit.update();
+  });
+});
+
+document.getElementById('btnWalk').addEventListener('click', () => {
+  if (state.viewMode === '2d') setViewMode('3d');
+  if (state.walkMode) exitWalkMode();
+  else { if (state.tourMode) exitTourMode(); enterWalkMode(); }
+});
+
+document.getElementById('btnTour').addEventListener('click', () => {
+  if (state.viewMode === '2d') setViewMode('3d');
+  if (state.tourMode) exitTourMode();
+  else { if (state.walkMode) exitWalkMode(); enterTourMode(); }
+});
+
+document.getElementById('btnRuler').addEventListener('click', () => {
+  state.rulerMode = !state.rulerMode;
+  document.getElementById('btnRuler').classList.toggle('on', state.rulerMode);
+});
+document.getElementById('btnDims').addEventListener('click', () => {
+  state.showDims = !state.showDims;
+  document.getElementById('btnDims').classList.toggle('on', state.showDims);
+  draw2d();
+});
+document.getElementById('btnScreenshot').addEventListener('click', () => {
+  if (state.viewMode === '2d') {
+    const a = document.createElement('a');
+    a.href = canvas2d.toDataURL('image/png');
+    a.download = 'plan-' + Date.now() + '.png';
+    a.click();
+  } else {
+    renderer.render(scene, camera);
+    const a = document.createElement('a');
+    a.href = renderer.domElement.toDataURL('image/png');
+    a.download = 'room-' + Date.now() + '.png';
+    a.click();
+  }
+});
+
+document.getElementById('btnSave').addEventListener('click', () => {
+  const data = { room: state.room, objects: state.objects, patches: state.patches, nextId: state.nextId, date: Date.now() };
+  localStorage.setItem('room-ultra2-current', JSON.stringify(data));
+  document.getElementById('statusText').textContent = 'Проект сохранён в localStorage';
+});
+
+document.getElementById('btnExport').addEventListener('click', () => {
+  const data = { room: state.room, objects: state.objects, patches: state.patches, nextId: state.nextId, version: '2.1' };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'room-' + Date.now() + '.json'; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+document.getElementById('btnClear').addEventListener('click', () => {
+  if (confirm('Очистить всё?')) {
+    state.objects = [];
+    state.patches = [];
+    state.selectedId = null;
+    state.selectedPatchId = null;
+    state.selectedWallIndex = null;
+    rebuildAll();
+    renderProps();
+    document.getElementById('propsPanel').classList.remove('on');
+    updateWallInfo();
+  }
+});
+
+document.getElementById('btnHotkeys').addEventListener('click', () => {
+  document.getElementById('hotkeysModal').style.display = 'flex';
+});
+
+/* ============== ПРОГУЛКА ============== */
+const keys = {};
+document.addEventListener('keydown', e => { keys[e.code] = true; });
+document.addEventListener('keyup', e => { keys[e.code] = false; });
+
+function enterWalkMode() {
+  state.walkMode = true;
+  orbit.enabled = false;
+  const c = polygonCenter(state.room.vertices);
+  camera.position.set(c.x, 1.6, c.z);
+  camera.lookAt(c.x, 1.6, c.z - 1);
+  walkControls.lock();
+  document.getElementById('btnWalk').classList.add('on');
+  syncUIFromState();
+}
+function exitWalkMode() {
+  state.walkMode = false;
+  walkControls.unlock();
+  orbit.enabled = true;
+  document.getElementById('btnWalk').classList.remove('on');
+  camera.position.set(8, 7, 9);
+  orbit.target.set(0, 1.5, 0);
+  orbit.update();
+  syncUIFromState();
+}
+walkControls.addEventListener('unlock', () => { if (state.walkMode) exitWalkMode(); });
+
+/* ============== ОБЛЁТ ============== */
+let tourStartTime = 0;
+function enterTourMode() {
+  state.tourMode = true;
+  orbit.enabled = false;
+  document.getElementById('btnTour').classList.add('on');
+  tourStartTime = performance.now();
+  syncUIFromState();
+}
+function exitTourMode() {
+  state.tourMode = false;
+  orbit.enabled = true;
+  document.getElementById('btnTour').classList.remove('on');
+  camera.position.set(8, 7, 9);
+  orbit.target.set(0, 1.5, 0);
+  orbit.update();
+  syncUIFromState();
+}
+
+/* ============== КЛАВИАТУРА ============== */
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.key === 'Tab') { e.preventDefault(); setViewMode(state.viewMode === '2d' ? '3d' : '2d'); return; }
+  if (e.key === 'b' || e.key === 'B') { if (state.viewMode === '2d') document.getElementById('btnDrawWall').click(); return; }
+  if (e.ctrlKey && e.key === 'z') { e.preventDefault(); undo(); return; }
+  if (e.ctrlKey && (e.key === 'y' || (e.shiftKey && e.key === 'z'))) { e.preventDefault(); redo(); return; }
+  if (e.ctrlKey && e.key === 'd' && state.selectedId) { e.preventDefault(); duplicateObject(state.selectedId); return; }
+  if (e.ctrlKey && e.key === 's') { e.preventDefault(); document.getElementById('btnSave').click(); return; }
+  if (e.key === 'Delete') {
+    if (state.selectedId) { deleteObject(state.selectedId); return; }
+    if (state.selectedPatchId) { deletePatch(state.selectedPatchId); return; }
+  }
+  if (e.key === 'Escape') {
+    if (state.drawMode) {
+      state.drawMode = false;
+      state.drawPoints = [];
+      document.getElementById('btnDrawWall').classList.remove('on');
+      draw2d();
+    }
+    document.getElementById('hotkeysModal').style.display = 'none';
+    return;
+  }
+  if (e.key === 'r' || e.key === 'R') { document.querySelector('[data-cam="iso"]').click(); return; }
+  if (e.key === 't' || e.key === 'T') { document.querySelector('[data-cam="top"]').click(); return; }
+  if (e.key === 'm' || e.key === 'M') { document.getElementById('btnRuler').click(); return; }
+  if (e.key === 'w' && !state.walkMode && !state.tourMode) { document.getElementById('btnWalk').click(); return; }
+  if (state.selectedId && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+    e.preventDefault();
+    const obj = state.objects.find(o => o.id === state.selectedId);
+    if (!obj) return;
+    const f = FURNITURE[obj.type] || {};
+    if (f.wallMounted || f.ceilingMounted || obj.type === 'window' || obj.type === 'door') return;
+    const step = 0.25;
+    if (e.shiftKey) {
+      if (e.key === 'ArrowLeft') obj.rotY = (obj.rotY || 0) - Math.PI/2;
+      if (e.key === 'ArrowRight') obj.rotY = (obj.rotY || 0) + Math.PI/2;
+    } else {
+      if (e.key === 'ArrowLeft') obj.x -= step;
+      if (e.key === 'ArrowRight') obj.x += step;
+      if (e.key === 'ArrowUp') obj.z -= step;
+      if (e.key === 'ArrowDown') obj.z += step;
+    }
+    rebuildAll();
+    renderProps();
+  }
+});
+
+/* ============== RESIZE ============== */
+function resize() {
+  const w = container.clientWidth || 1, h = container.clientHeight || 1;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  if (state.viewMode === '2d') draw2d();
+}
+window.addEventListener('resize', resize);
+new ResizeObserver(resize).observe(container);
+
+/* ============== АНИМАЦИЯ ============== */
+let lastTime = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  if (state.viewMode === '3d') {
+    if (state.walkMode) {
+      const speed = 2.5 * dt;
+      const forward = new THREE.Vector3();
+      camera.getWorldDirection(forward);
+      forward.y = 0; forward.normalize();
+      const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+      if (keys['KeyW']) camera.position.addScaledVector(forward, speed);
+      if (keys['KeyS']) camera.position.addScaledVector(forward, -speed);
+      if (keys['KeyA']) camera.position.addScaledVector(right, -speed);
+      if (keys['KeyD']) camera.position.addScaledVector(right, speed);
+      camera.position.y = 1.6;
+    } else if (state.tourMode) {
+      const t = ((now - tourStartTime) / 12000) % 1;
+      const angle = t * Math.PI * 2;
+      const c = polygonCenter(state.room.vertices);
+      const radius = 8;
+      camera.position.set(c.x + Math.cos(angle) * radius, 3 + Math.sin(t * Math.PI * 4) * 1.5, c.z + Math.sin(angle) * radius);
+      camera.lookAt(c.x, 1.5, c.z);
+    } else {
+      orbit.update();
+    }
+    if (selectionHelper) selectionHelper.update();
+    renderer.render(scene, camera);
+  }
+}
+
+/* ============== ЗАГРУЗКА КАТАЛОГА ============== */
+const CATALOG_URL = 'https://alrksej.github.io/room-models/catalog.json';
+
+async function loadCatalog() {
+  try {
+    document.getElementById('statusText').textContent = 'Загрузка каталога с GitHub Pages...';
+    const res = await fetch(CATALOG_URL, { cache: 'no-cache' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    window.CATALOG = await res.json();
+    renderFurnGrid();
+    document.getElementById('statusText').textContent =
+      `Каталог загружен: ${(window.CATALOG.furniture || []).length} мебели, ` +
+      `${(window.CATALOG.wallMaterials || []).length} материалов стен`;
+    console.log('✅ Каталог загружен:', window.CATALOG);
+  } catch (e) {
+    console.warn('⚠️ Каталог не загружен:', e.message);
+    document.getElementById('statusText').textContent = 'Каталог недоступен — работаем со встроенным';
+  }
+}
+
+/* ============== ИНИЦИАЛИЗАЦИЯ ============== */
+syncUIFromState();
+applyLighting();
+rebuildAll(true);
+pushHistory();
+renderProps();
+renderPatchList();
+updateWallInfo();
+resize();
+requestAnimationFrame(animate);
+loadCatalog();
+
+const saved = localStorage.getItem('room-ultra2-current');
+if (saved) {
+  try {
+    const data = JSON.parse(saved);
+    Object.assign(state.room, data.room);
+    state.objects = data.objects || [];
+    state.patches = data.patches || [];
+    state.nextId = data.nextId || 1;
+    syncUIFromState();
+    applyLighting();
+    rebuildAll(true);
+    renderProps();
+    renderPatchList();
+    updateWallInfo();
+  } catch (e) {}
+}
+
+console.log('%c3D Конфигуратор ULTRA 2.1 + Wall Patches', 'color:#37c6ff;font-size:16px;font-weight:bold');
+</script>
+</body>
+</html>
